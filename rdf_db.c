@@ -5573,6 +5573,10 @@ load_int(IOSTREAM *fd)
   { int m;
 
     bytes = (int)first;
+    if ( bytes > (int)sizeof(first) )
+    { Sseterr(fd, SIO_FERR, "Illegal integer in RDF triple file");
+      return 0;
+    }
     first = 0L;
 
     for(m=0; m<bytes; m++)
@@ -5668,62 +5672,108 @@ fetch_atom(ld_context *ctx, size_t idx)
   return (atom_t)0;
 }
 
+/* load_error() flags the input as corrupt.  The caller returns failure
+   and the error is raised by PL_release_stream().
+*/
+
+static int
+load_error(IOSTREAM *in, const char *msg)
+{ if ( !Sferror(in) )
+    Sseterr(in, SIO_FERR, msg);
+  return FALSE;
+}
+
+static int64_t
+load_length(IOSTREAM *in, size_t unit)
+{ int64_t len = load_int(in);
+
+  if ( len < 0 || (uint64_t)len > SIZE_MAX/unit )
+  { load_error(in, "Illegal length in RDF triple file");
+    return -1;
+  }
+
+  return len;
+}
+
 static atom_t
 load_atom(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 { switch(Sgetc(in))
   { case 'X':
     { size_t idx = (size_t)load_int(in);
-      return fetch_atom(ctx, idx);
+      atom_t a = fetch_atom(ctx, idx);
+
+      if ( !a )
+	load_error(in, "Illegal atom reference in RDF triple file");
+      return a;
     }
     case 'A':
-    { size_t len = (size_t)load_int(in);
+    { int64_t len = load_length(in, 1);
+      char tmp[1024];
+      char *buf;
       atom_t a;
 
-      if ( len < 1024 )
-      { char buf[1024];
-	Sfread(buf, 1, len, in);
-	a = PL_new_atom_nchars(len, buf);
-      } else
-      { char *buf = rdf_malloc(db, len);
-	Sfread(buf, 1, len, in);
-	a = PL_new_atom_nchars(len, buf);
-	rdf_free(db, buf, len);
-      }
+      if ( len < 0 )
+	return 0;
+      if ( len < (int64_t)sizeof(tmp) )
+	buf = tmp;
+      else if ( !(buf = rdf_malloc(db, (size_t)len)) )
+	return load_error(in, "Not enough memory"),0;
 
-      add_atom(db, a, ctx);
+      if ( Sfread(buf, 1, (size_t)len, in) == (size_t)len )
+	a = PL_new_atom_nchars((size_t)len, buf);
+      else
+	a = 0;
+      if ( buf != tmp )
+	rdf_free(db, buf, (size_t)len);
+
+      if ( !a )
+	return load_error(in, "Premature end of RDF triple file"),0;
+      if ( !add_atom(db, a, ctx) )
+      { PL_unregister_atom(a);
+	return load_error(in, "Not enough memory"),0;
+      }
       return a;
     }
     case 'W':
-    { int len = (int)load_int(in);
-      atom_t a;
-      wchar_t buf[1024];
+    { int64_t len = load_length(in, sizeof(wchar_t));
+      atom_t a = 0;
+      wchar_t tmp[1024];
       wchar_t *w;
       IOENC enc = in->encoding;
-      int i;
+      size_t i;
 
-      if ( len < 1024 )
-	w = buf;
-      else
-	w = rdf_malloc(db, len*sizeof(wchar_t));
+      if ( len < 0 )
+	return 0;
+      if ( len < (int64_t)(sizeof(tmp)/sizeof(wchar_t)) )
+	w = tmp;
+      else if ( !(w = rdf_malloc(db, (size_t)len*sizeof(wchar_t))) )
+	return load_error(in, "Not enough memory"),0;
 
       in->encoding = ENC_UTF8;
-      for(i=0; i<len; i++)
-      { w[i] = Sgetcode(in);
-	SECURE(assert(w[i]>=0 && w[i] <= 0x10ffff));
+      for(i=0; i<(size_t)len; i++)
+      { int c = Sgetcode(in);
+
+	if ( c < 0 || c > 0x10ffff )
+	  break;
+	w[i] = c;
       }
       in->encoding = enc;
 
-      a = PL_new_atom_wchars(len, w);
-      if ( w != buf )
-	rdf_free(db, w, len*sizeof(wchar_t));
+      if ( i == (size_t)len )
+	a = PL_new_atom_wchars((size_t)len, w);
+      if ( w != tmp )
+	rdf_free(db, w, (size_t)len*sizeof(wchar_t));
 
-      add_atom(db, a, ctx);
+      if ( !a )
+	return load_error(in, "Illegal text in RDF triple file"),0;
+      if ( !add_atom(db, a, ctx) )
+      { PL_unregister_atom(a);
+	return load_error(in, "Not enough memory"),0;
+      }
       return a;
     }
     default:
-    { assert(0);
-      return 0;
-    }
+      return load_error(in, "Illegal atom in RDF triple file"),0;
   }
 }
 
@@ -5746,7 +5796,11 @@ load_predicate(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 { switch(Sgetc(in))
   { case 'X':
     { size_t idx = (size_t)load_int(in);
-      return fetch_predicate(ctx, idx);
+      predicate *p = fetch_predicate(ctx, idx);
+
+      if ( !p )
+	load_error(in, "Illegal predicate reference in RDF triple file");
+      return p;
     }
     case 'P':
     { atom_t a;
@@ -5757,11 +5811,12 @@ load_predicate(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 	if ( (p=lookup_predicate(db, a)) &&
 	     add_predicate(db, p, ctx) )
 	  return p;
+	load_error(in, "Not enough memory");
       }
-      return NULL;			/* no memory */
+      return NULL;
     }
     default:
-      assert(0);
+      load_error(in, "Illegal predicate in RDF triple file");
       return NULL;
   }
 }
@@ -5780,24 +5835,58 @@ fetch_literal(ld_context *ctx, size_t idx)
   return NULL;
 }
 
+/* valid_term_record() verifies that the bytes form a valid external
+   record by decoding them using fast_term_serialized/2, which validates
+   its input.  PL_recorded_external() trusts its input.
+*/
+
+static int
+valid_term_record(const char *rec, size_t len)
+{ static predicate_t pred = 0;
+  fid_t fid;
+  int rc = FALSE;
+
+  if ( !pred )
+    pred = PL_predicate("fast_term_serialized", 2, "system");
+
+  if ( (fid = PL_open_foreign_frame()) )
+  { term_t av = PL_new_term_refs(2);
+
+    rc = ( av &&
+	   PL_put_chars(av+1, PL_STRING|REP_ISO_LATIN_1, len, rec) &&
+	   PL_call_predicate(NULL, PL_Q_NODEBUG|PL_Q_CATCH_EXCEPTION,
+			     pred, av) );
+    PL_discard_foreign_frame(fid);
+  }
+
+  return rc;
+}
+
 static literal *
 load_literal(rdf_db *db, IOSTREAM *in, ld_context *ctx, int c)
 { literal *lit;
 
   if ( c == 'X' && ctx->version >= 3 )
   { size_t idx = (size_t)load_int(in);
-    lit = fetch_literal(ctx, idx);
+
+    if ( !(lit = fetch_literal(ctx, idx)) )
+    { load_error(in, "Illegal literal reference in RDF triple file");
+      return NULL;
+    }
     simpleMutexLock(&db->locks.literal);
     lit->references++;
     assert(lit->references != 0);
     simpleMutexUnlock(&db->locks.literal);
   } else if ( (lit=new_literal(db)) )
-  {
+  { atom_t a;
+
   value:
     switch(c)
     { case 'L':
+	if ( !(a=load_atom(db, in, ctx)) )
+	  goto error;
 	lit->objtype = OBJ_STRING;
-	lit->value.string = load_atom(db, in, ctx);
+	lit->value.string = a;
 	break;
       case 'I':
 	lit->objtype = OBJ_INTEGER;
@@ -5805,35 +5894,45 @@ load_literal(rdf_db *db, IOSTREAM *in, ld_context *ctx, int c)
 	break;
       case 'F':
 	lit->objtype = OBJ_DOUBLE;
-        load_double(in, &lit->value.real);
+        if ( !load_double(in, &lit->value.real) )
+	{ load_error(in, "Premature end of RDF triple file");
+	  goto error;
+	}
 	break;
       case 'T':
-      { unsigned int i;
+      { int64_t len = load_length(in, 1);
 	char *s;
 
+	if ( len < 0 )
+	  goto error;
+	if ( !(s = rdf_malloc(db, len ? (size_t)len : 1)) )
+	{ load_error(in, "Not enough memory");
+	  goto error;
+	}
 	lit->objtype = OBJ_TERM;
-	lit->value.term.len = (size_t)load_int(in);
-	lit->value.term.record = rdf_malloc(db, lit->value.term.len);
+	lit->value.term.len = (size_t)len;
+	lit->value.term.record = s;
 	lit->term_loaded = TRUE;	/* see free_literal() */
-	s = (char *)lit->value.term.record;
 
-	for(i=0; i<lit->value.term.len; i++)
-	  s[i] = Sgetc(in);
-
+	if ( Sfread(s, 1, (size_t)len, in) != (size_t)len ||
+	     !valid_term_record(s, (size_t)len) )
+	{ load_error(in, "Illegal term in RDF triple file");
+	  goto error;
+	}
 	break;
       }
       case 'l':
-	lit->qualifier = Q_LANG;
-	lit->type_or_lang = ATOM_ID(load_atom(db, in, ctx));
-	c = Sgetc(in);
-	goto value;
       case 't':
-	lit->qualifier = Q_TYPE;
-	lit->type_or_lang = ATOM_ID(load_atom(db, in, ctx));
+	if ( !(a=load_atom(db, in, ctx)) )
+	  goto error;
+	lit->qualifier = (c == 'l' ? Q_LANG : Q_TYPE);
+	lit->type_or_lang = ATOM_ID(a);
 	c = Sgetc(in);
 	goto value;
       default:
-	assert(0);
+	load_error(in, "Illegal literal in RDF triple file");
+      error:
+	free_literal(db, lit);
         return NULL;
     }
 
@@ -5852,27 +5951,47 @@ load_literal(rdf_db *db, IOSTREAM *in, ld_context *ctx, int c)
 static triple *
 load_triple(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 { triple *t = new_triple(db);
+  atom_t a;
   int c;
 
-  t->subject_id = ATOM_ID(load_atom(db, in, ctx));
+  if ( !t )
+  { load_error(in, "Not enough memory");
+    return NULL;
+  }
+
+  if ( !(a=load_atom(db, in, ctx)) )
+    goto error;
+  t->subject_id = ATOM_ID(a);
   if ( ctx->version < 3 )
   { t->resolve_pred = TRUE;
-    t->predicate.u = load_atom(db, in, ctx);
+    if ( !(t->predicate.u = load_atom(db, in, ctx)) )
+      goto error;
   } else
-  { t->predicate.r = load_predicate(db, in, ctx);
+  { if ( !(t->predicate.r = load_predicate(db, in, ctx)) )
+      goto error;
   }
   if ( (c=Sgetc(in)) == 'R' )
-  { t->object.resource = load_atom(db, in, ctx);
+  { if ( !(t->object.resource = load_atom(db, in, ctx)) )
+      goto error;
   } else
-  { t->object_is_literal = TRUE;
-    t->object.literal = load_literal(db, in, ctx, c);
+  { if ( !(t->object.literal = load_literal(db, in, ctx, c)) )
+      goto error;
+    t->object_is_literal = TRUE;
   }
-  t->graph_id = ATOM_ID(load_atom(db, in, ctx));
+  if ( !(a=load_atom(db, in, ctx)) )
+    goto error;
+  t->graph_id = ATOM_ID(a);
   t->line  = (unsigned long)load_int(in);
+  if ( Sferror(in) )
+    goto error;
   if ( !ctx->graph )
     add_atomset(&ctx->graph_table, ID_ATOM(t->graph_id));
 
   return t;
+
+error:
+  free_triple(db, t, FALSE);
+  return NULL;
 }
 
 
@@ -5923,7 +6042,8 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
       }
 					/* file holding exactly one graph */
       case 'S':				/* name of the graph */
-      { ctx->graph_name = load_atom(db, in, ctx);
+      { if ( !(ctx->graph_name = load_atom(db, in, ctx)) )
+	  return FALSE;
         break;
       }
       case 'M':				/* MD5 of the graph */
@@ -5936,19 +6056,23 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 	break;
       }
       case 'F':				/* file of the graph */
-	ctx->graph_source = load_atom(db, in, ctx);
+	if ( !(ctx->graph_source = load_atom(db, in, ctx)) )
+	  return FALSE;
 	break;				/* end of one-graph handling */
       case 't':
-	load_double(in, &ctx->modified);
+	if ( !load_double(in, &ctx->modified) )
+	  return load_error(in, "Premature end of RDF triple file");
         break;
       case 'E':				/* end of file */
-	return TRUE;
+	return !Sferror(in);
       default:
 	break;
     }
+    if ( Sferror(in) )
+      return FALSE;
   }
 
-  return PL_warning("Illegal RDF triple file");
+  return load_error(in, "Premature end of RDF triple file");
 }
 
 

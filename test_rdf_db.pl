@@ -43,6 +43,7 @@
 :- use_module(library(lists)).
 :- use_module(library(plunit)).
 :- use_module(library(debug)).
+:- use_module(library(readutil)).
 
 :- discontiguous
     term_expansion/2.
@@ -65,7 +66,8 @@ test_rdf_db :-
     run_tests([ lang_matches,
                 lit_ranges,
                 num_ranges,
-                rdf_prefix
+                rdf_prefix,
+                load_db_errors
               ]).
 
 test_input(Name, Path) :-
@@ -1273,3 +1275,52 @@ test(type, error(existence_error(rdf_prefix, p))) :-
     rdf_retractall(_, P, _).
 
 :- end_tests(rdf_prefix).
+
+:- begin_tests(load_db_errors, [cleanup(rdf_reset_db)]).
+
+%   A corrupted rdf_save_db/1 file must either load or raise an
+%   exception.
+
+trp_bytes(Bytes) :-
+    rdf_reset_db,
+    forall(between(1, 5, I),
+           ( atom_concat('http://ex.org/s', I, S),
+             rdf_assert(S, 'http://ex.org/p', literal(lang(en, hello)), g1),
+             rdf_assert(S, 'http://ex.org/q', literal(I), g1),
+             rdf_assert(S, 'http://ex.org/r', literal(f(I, "s", [1.5])), g2),
+             rdf_assert(S, 'http://ex.org/t', 'http://ex.org/o', g2)
+           )),
+    tmp_file_stream(octet, File, Out),
+    close(Out),
+    rdf_save_db(File),
+    read_file_to_codes(File, Bytes, [type(binary)]),
+    delete_file(File),
+    rdf_reset_db.
+
+load_trp(Bytes) :-
+    tmp_file_stream(octet, File, Out),
+    format(Out, '~s', [Bytes]),
+    close(Out),
+    rdf_reset_db,
+    catch(ignore(rdf_load_db(File)), _, true),
+    delete_file(File).
+
+test(truncate) :-
+    trp_bytes(Bytes),
+    length(Bytes, Len),
+    forall(between(0, Len, Cut),
+           ( length(Prefix, Cut),
+             append(Prefix, _, Bytes),
+             load_trp(Prefix)
+           )).
+test(mutate) :-
+    trp_bytes(Bytes),
+    length(Bytes, Len),
+    forall(between(1, Len, I),
+           forall(member(B, [0, 0x58, 0x7f, 0xff]),
+                  ( nth1(I, Bytes, _, Rest),
+                    nth1(I, Mutated, B, Rest),
+                    load_trp(Mutated)
+                  ))).
+
+:- end_tests(load_db_errors).
