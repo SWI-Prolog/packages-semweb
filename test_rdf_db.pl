@@ -46,6 +46,9 @@
 :- use_module(library(readutil)).
 :- use_module(library(semweb/turtle)).
 :- use_module(library(semweb/rdf_ntriples)).
+:- use_module(library(sandbox)).
+:- use_module(library(semweb/sparql_client)).
+:- use_module(library(semweb/rdf_sandbox)).	% after sparql_client
 
 :- discontiguous
     term_expansion/2.
@@ -70,7 +73,8 @@ test_rdf_db :-
                 num_ranges,
                 rdf_prefix,
                 load_db_errors,
-                codepoints
+                codepoints,
+                rdf_sandbox
               ]).
 
 test_input(Name, Path) :-
@@ -1352,3 +1356,31 @@ test(ntriples_uchar, error(syntax_error(_))) :-
         close(In)).
 
 :- end_tests(codepoints).
+
+:- begin_tests(rdf_sandbox).
+
+test(sparql_options) :-
+    safe_goal(sparql_query('ASK {}', _,
+                           [ endpoint('https://example.org/sparql'),
+                             timeout(10),
+                             request_header('Accept' = 'x')
+                           ])).
+test(sparql_options, error(permission_error(use, option, _))) :-
+    safe_goal(sparql_query('ASK {}', _,
+                           [ endpoint('https://example.org/sparql'),
+                             certificate_file('/etc/passwd')
+                           ])).
+test(sparql_options, error(permission_error(use, option, _))) :-
+    safe_goal(sparql_query('ASK {}', _,
+                           [ endpoint('https://example.org/sparql'),
+                             post(file('/etc/passwd'))
+                           ])).
+test(sparql_options, error(permission_error(call, sandboxed, _))) :-
+    safe_goal(sparql_query('ASK {}', _,
+                           [ endpoint('https://example.org/sparql'),
+                             cert_verify_hook(shell)
+                           ])).
+test(rdf) :-
+    safe_goal(rdf(_,_,_)).
+
+:- end_tests(rdf_sandbox).

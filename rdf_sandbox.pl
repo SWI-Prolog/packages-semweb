@@ -33,6 +33,11 @@
 */
 
 :- module(rdf_sandbox, []).
+:- autoload(library(error),
+            [ instantiation_error/1, type_error/2, permission_error/3,
+              must_be/2
+            ]).
+:- autoload(library(lists), [member/2, append/3]).
 
 /** <module> Declare RDF API sandbox-safe
 
@@ -149,5 +154,120 @@ sandbox:safe_primitive(rdf_litindex:rdf_literal_index(_,_)).
                  *******************************/
 
 :- if(current_predicate(sparql_client:sparql_query/3)).
-sandbox:safe_primitive(sparql_client:sparql_query(_,_,_)).
+sandbox:safe_meta(sparql_client:sparql_query(_,_,Options), Calls) :-
+    safe_sparql_options(Options, Calls).
 :- endif.
+
+%!  safe_sparql_options(+Options, -Calls) is det.
+%
+%   Only allow for options of sparql_query/3 that do not access local
+%   resources such as files.  The options are passed to http_open/3
+%   and ssl_context/3.  SSL hooks are verified as meta-calls.
+
+safe_sparql_options(Options, _) :-
+    var(Options),
+    !,
+    instantiation_error(Options).
+safe_sparql_options([], []) :-
+    !.
+safe_sparql_options([H|T], Calls) :-
+    !,
+    safe_sparql_option(H, Calls, Calls1),
+    safe_sparql_options(T, Calls1).
+safe_sparql_options(Options, _) :-
+    type_error(list, Options).
+
+safe_sparql_option(Opt, _, _) :-
+    var(Opt),
+    !,
+    instantiation_error(Opt).
+safe_sparql_option(Name = Value, Calls0, Calls) :-
+    !,
+    (   atom(Name)
+    ->  Opt =.. [Name,Value],
+        safe_sparql_option(Opt, Calls0, Calls)
+    ;   instantiation_error(Name)
+    ).
+safe_sparql_option(cacerts(List), Calls, Calls) :-
+    !,
+    must_be(list, List),
+    (   member(E, List),
+        \+ safe_cacert(E)
+    ->  permission_error(use, option, cacerts(List))
+    ;   true
+    ).
+safe_sparql_option(Opt, [Call|Calls], Calls) :-
+    hook_option(Opt, Goal, Arity),
+    !,
+    hook_call(Goal, Arity, Call).
+safe_sparql_option(Opt, Calls, Calls) :-
+    compound(Opt),
+    compound_name_arity(Opt, Name, 1),
+    safe_sparql_option_name(Name),
+    !.
+safe_sparql_option(Opt, _, _) :-
+    permission_error(use, option, Opt).
+
+safe_cacert(E) :-
+    var(E),
+    !,
+    instantiation_error(E).
+safe_cacert(system(root_certificates)).
+safe_cacert(certificate(_)).
+
+% sparql_query/3 options
+safe_sparql_option_name(endpoint).
+safe_sparql_option_name(scheme).
+safe_sparql_option_name(host).
+safe_sparql_option_name(port).
+safe_sparql_option_name(path).
+safe_sparql_option_name(search).
+safe_sparql_option_name(query_string).
+safe_sparql_option_name(variable_names).
+safe_sparql_option_name(user).
+safe_sparql_option_name(password).
+% http_open/3 options
+safe_sparql_option_name(timeout).
+safe_sparql_option_name(connection_timeout).
+safe_sparql_option_name(user_agent).
+safe_sparql_option_name(authorization).
+safe_sparql_option_name(request_header).
+safe_sparql_option_name(proxy).
+safe_sparql_option_name(proxy_authorization).
+% ssl_context/3 options that do not access files
+safe_sparql_option_name(certificate_key_pairs).
+safe_sparql_option_name(require_crl).
+safe_sparql_option_name(cipher_list).
+safe_sparql_option_name(ecdh_curve).
+safe_sparql_option_name(min_protocol_version).
+safe_sparql_option_name(max_protocol_version).
+safe_sparql_option_name(disable_ssl_methods).
+
+hook_option(cert_verify_hook(Goal),  Goal, 5).
+hook_option(pem_password_hook(Goal), Goal, 2).
+
+%   SSL hooks that are not module qualified are called in the module
+%   http_ssl_plugin.
+
+hook_call(Goal, _, _) :-
+    var(Goal),
+    !,
+    instantiation_error(Goal).
+hook_call(M:Goal, Arity, M:Call) :-
+    !,
+    must_be(callable, Goal),
+    length(Extra, Arity),
+    extend(Goal, Extra, Call).
+hook_call(Goal, Arity, Call) :-
+    must_be(callable, Goal),
+    length(Extra, Arity),
+    extend(Goal, Extra, Plain),
+    (   predicate_property(http_ssl_plugin:Plain, imported_from(M))
+    ->  Call = M:Plain
+    ;   Call = http_ssl_plugin:Plain
+    ).
+
+extend(Goal, Extra, Call) :-
+    Goal =.. List0,
+    append(List0, Extra, List),
+    Call =.. List.
