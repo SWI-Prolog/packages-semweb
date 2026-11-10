@@ -44,6 +44,8 @@
 :- use_module(library(plunit)).
 :- use_module(library(debug)).
 :- use_module(library(readutil)).
+:- use_module(library(semweb/turtle)).
+:- use_module(library(semweb/rdf_ntriples)).
 
 :- discontiguous
     term_expansion/2.
@@ -67,7 +69,8 @@ test_rdf_db :-
                 lit_ranges,
                 num_ranges,
                 rdf_prefix,
-                load_db_errors
+                load_db_errors,
+                codepoints
               ]).
 
 test_input(Name, Path) :-
@@ -1324,3 +1327,28 @@ test(mutate) :-
                   ))).
 
 :- end_tests(load_db_errors).
+
+:- begin_tests(codepoints).
+
+turtle_error(Text) :-
+    setup_call_cleanup(
+        open_string(Text, In),
+        catch(rdf_read_turtle(stream(In), _, [on_error(error)]), E, true),
+        close(In)),
+    nonvar(E).
+
+test(turtle_uchar_iri) :-
+    turtle_error("<http://ex.org/a\\U0011FFFF> <http://ex.org/p> \"x\" .").
+test(turtle_uchar_iri) :-
+    turtle_error("<http://ex.org/a\\UFFFFFFFF> <http://ex.org/p> \"x\" .").
+test(turtle_uchar_iri) :-
+    turtle_error("<http://ex.org/a\\uD800> <http://ex.org/p> \"x\" .").
+test(turtle_uchar_literal) :-
+    turtle_error("<http://ex.org/a> <http://ex.org/p> \"x\\U0011FFFF\" .").
+test(ntriples_uchar, error(syntax_error(_))) :-
+    setup_call_cleanup(
+        open_string("<http://ex.org/a\\U0011FFFF> <http://ex.org/p> \"x\" .\n", In),
+        read_ntriple(In, _),
+        close(In)).
+
+:- end_tests(codepoints).

@@ -1426,8 +1426,10 @@ static int
 put_resource(turtle_state *ts, term_t t, resource *r)
 { switch ( r->type )
   { case R_RESOURCE:
-    { if ( !r->v.r.handle )
-	r->v.r.handle = PL_new_atom_wchars(wcslen(r->v.r.name), r->v.r.name);
+    { if ( !r->v.r.handle &&
+	   !(r->v.r.handle = PL_new_atom_wchars(wcslen(r->v.r.name),
+						r->v.r.name)) )
+	return PL_representation_error("code_point");
       return PL_put_atom(t, r->v.r.handle);
     }
     case R_BNODE:
@@ -1694,7 +1696,7 @@ wcis_pn_chars(int c)
 
 static int
 read_hex(turtle_state *ts, int count, int *cp)
-{ int c = 0;
+{ unsigned int c = 0;
 
   while(count-->0)
   { if ( next(ts) )
@@ -1708,7 +1710,10 @@ read_hex(turtle_state *ts, int count, int *cp)
       return FALSE;
   }
 
-  *cp = c;
+  if ( c > 0x10ffff )
+    return syntax_error(ts, "Illegal UCHAR");
+
+  *cp = (int)c;
   return TRUE;
 }
 

@@ -383,7 +383,7 @@ skip_eol(IOSTREAM *in, int *cp)
 
 static int
 read_hex(IOSTREAM *in, int *cp, int len)
-{ int c = 0;
+{ unsigned int c = 0;
 
   while(len-- > 0)
   { int v0;
@@ -397,7 +397,10 @@ read_hex(IOSTREAM *in, int *cp, int len)
     }
   }
 
-  *cp = c;
+  if ( c > 0x10ffff )
+    return syntax_error(in, "illegal unicode escape");
+
+  *cp = (int)c;
   return ESCAPED_CODE;
 }
 
