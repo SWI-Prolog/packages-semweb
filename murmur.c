@@ -1,6 +1,4 @@
-/*  $Id$
-
-    Part of SWI-Prolog
+/*  Part of SWI-Prolog
 
     Author:	Austin Appleby
     License:	Public domain
@@ -8,7 +6,9 @@
 */
 
 #include <config.h>
-#include <SWI-Prolog.h>			/* het uintptr_t */
+#include <SWI-Prolog.h>			/* get uintptr_t */
+
+#define DEBUG(l,g) (void)0
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 The first one is actually  MurmurHashNeutral2().   It  produces the same
@@ -17,8 +17,12 @@ significantly  slower.  MurmurHashAligned2()  however    is   broken  on
 big-endian machines, as it produces different   hashes, depending on the
 alignment.
 
-NOTE: This file is a copy of src/pl-hash.c from SWI-Prolog.
+NOTE: This file is a copy of src/pl-hash.c from SWI-Prolog, up to its
+Prolog specific part, with MurmurHashAligned2() renamed to
+rdf_murmer_hash().  Keep both in sync.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
+
+#define MIX(h,k,m) { k *= m; k ^= k >> r; k *= m; h *= m; h ^= k; }
 
 #if WORDS_BIGENDIAN
 
@@ -26,7 +30,7 @@ unsigned int
 rdf_murmer_hash(const void * key, size_t len, unsigned int seed)
 { const unsigned int m = 0x5bd1e995;
   const int r = 24;
-  unsigned int h = seed ^ (unsigned int)len;
+  unsigned int h = seed ^ len;
   const unsigned char * data = (const unsigned char *)key;
 
   while( len >= 4 )
@@ -37,12 +41,7 @@ rdf_murmer_hash(const void * key, size_t len, unsigned int seed)
     k |= data[2] << 16;
     k |= data[3] << 24;
 
-    k *= m;
-    k ^= k >> r;
-    k *= m;
-
-    h *= m;
-    h ^= k;
+    MIX(h,k,m);
 
     data += 4;
     len -= 4;
@@ -64,15 +63,15 @@ rdf_murmer_hash(const void * key, size_t len, unsigned int seed)
 
 #else /*WORDS_BIGENDIAN*/
 
-#define MIX(h,k,m) { k *= m; k ^= k >> r; k *= m; h *= m; h ^= k; }
-
 unsigned int
 rdf_murmer_hash(const void *key, size_t len, unsigned int seed)
 { const unsigned int m = 0x5bd1e995;
   const int r = 24;
   const unsigned char * data = (const unsigned char *)key;
   unsigned int h = seed ^ (unsigned int)len;
-  int align = (int)(uintptr_t)data & 3;
+  size_t align = (size_t)(uintptr_t)data & 3;
+
+  DEBUG(0, assert(sizeof(int) == 4));
 
   if ( align && (len >= 4) )
   { unsigned int t = 0, d = 0;
@@ -89,8 +88,8 @@ rdf_murmer_hash(const void *key, size_t len, unsigned int seed)
     data += 4-align;
     len -= 4-align;
 
-    sl = 8 * (4-align);
-    sr = 8 * align;
+    sl = 8 * (4-(int)align);
+    sr = 8 * (int)align;
 
     while ( len >= 4 )
     { unsigned int k;
