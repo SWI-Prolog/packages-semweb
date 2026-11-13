@@ -66,7 +66,7 @@
 static void md5_triple(triple *t, md5_byte_t *digest);
 static void sum_digest(md5_byte_t *digest, md5_byte_t *add);
 static void dec_digest(md5_byte_t *digest, md5_byte_t *add);
-static int  md5_unify_digest(term_t t, md5_byte_t digest[16]);
+static bool  md5_unify_digest(term_t t, md5_byte_t digest[16]);
 #endif
 
 void *
@@ -175,7 +175,7 @@ static predicate_t PRED_call1;
 #define MATCH_NUMERIC		0x20	/* Match typed objects numerically */
 #define MATCH_DUPLICATE		(MATCH_EXACT|MATCH_QUAL)
 
-static int match_triples(rdf_db *db, triple *t, triple *p,
+static bool match_triples(rdf_db *db, triple *t, triple *p,
 			 query *q, unsigned flags);
 static void unlock_atoms(rdf_db *db, triple *t);
 static void lock_atoms(rdf_db *db, triple *t);
@@ -192,12 +192,12 @@ static sub_p_matrix *create_reachability_matrix(rdf_db *db,
 						query *q);
 static void	free_reachability_matrix(rdf_db *db, sub_p_matrix *rm);
 static void	gc_is_leaf(rdf_db *db, predicate *p, gen_t gen);
-static int	get_predicate(rdf_db *db, term_t t, predicate **p, query *q);
+static bool	get_predicate(rdf_db *db, term_t t, predicate **p, query *q);
 static int	get_existing_predicate(rdf_db *db, term_t t, predicate **p);
 static void	free_bitmatrix(rdf_db *db, bitmatrix *bm);
 static predicate_cloud *new_predicate_cloud(rdf_db *db,
 					    predicate **p, size_t count);
-static int	unify_literal(term_t lit, literal *l);
+static bool	unify_literal(term_t lit, literal *l);
 static int	free_literal(rdf_db *db, literal *lit);
 static int	check_predicate_cloud(predicate_cloud *c);
 static void	invalidate_is_leaf(predicate *p, query *q, int add);
@@ -516,7 +516,7 @@ check_index_tables(void)
 		 *	      LISTS		*
 		 *******************************/
 
-static int
+static bool
 add_list(rdf_db *db, list *list, void *value)
 { cell *c;
 
@@ -540,7 +540,7 @@ add_list(rdf_db *db, list *list, void *value)
 }
 
 
-static int
+static bool
 del_list(rdf_db *db, list *list, void *value)
 { cell *c, *p = NULL;
 
@@ -698,7 +698,7 @@ rehash_atom_set(atomset *as)
 }
 
 
-static int
+static bool
 add_atomset(atomset *as, atom_t atom)
 { size_t i = atom_hash(atom, MURMUR_SEED)&(as->size-1);
   atom_cell *c;
@@ -722,7 +722,7 @@ add_atomset(atomset *as, atom_t atom)
 }
 
 
-static int
+static bool
 for_atomset(atomset *as,
 	    int (*func)(atom_t a, void *closure),
 	    void *closure)
@@ -810,7 +810,7 @@ rehash_triple_set(tripleset *ts)
 }
 
 
-static int
+static bool
 add_tripleset(search_state *state, tripleset *ts, triple *triple)
 { size_t i;
   triple_cell *c;
@@ -1094,7 +1094,7 @@ free_array_slice(triple_array *a, triple_element *list, triple_element *last)
   } while ( !COMPARE_AND_SWAP_PTR(&a->freelist, o, list) );
 }
 
-static int
+static bool
 init_triple_array(rdf_db *db)
 { triple_array *a = &db->triple_array;
   triple_element *slice = alloc_array_slice(TRIPLE_ARRAY_PREINIT, NULL);
@@ -1360,7 +1360,7 @@ cloud they have become part of.
 TBD: We can do a partial re-hash in that case!
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 init_pred_table(rdf_db *db)
 { size_t bytes = sizeof(predicate**)*INITIAL_PREDICATE_TABLE_SIZE;
   predicate **p = PL_malloc_uncollectable(bytes);
@@ -1378,7 +1378,7 @@ init_pred_table(rdf_db *db)
 }
 
 
-static int
+static bool
 resize_pred_table(rdf_db *db)
 { int i = MSB(db->predicates.bucket_count);
   size_t bytes  = sizeof(predicate**)*db->predicates.bucket_count;
@@ -1905,7 +1905,7 @@ setbit(bitmatrix *m, int i, int j)
 }
 
 
-static int
+static bool
 testbit(bitmatrix *m, int i, int j)
 { size_t ij = m->width*i+j;
   size_t word = ij/WBITSIZE;
@@ -2156,7 +2156,7 @@ cloud_of(predicate *p, int *labelp)
 }
 
 
-static int
+static bool
 isSubPropertyOf(rdf_db *db, predicate *sub, predicate *p, query *q)
 { predicate_cloud *pc;
   int sub_label, p_label;
@@ -2404,7 +2404,7 @@ the predicate. This number  is  only   recomputed  if  it  is considered
 `dirty'.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 update_predicate_counts(rdf_db *db, predicate *p, int which, query *q)
 { size_t total = 0;
 
@@ -2533,7 +2533,7 @@ object_branch_factor(rdf_db *db, predicate *p, query *q, int which)
 /* MT: all calls must be locked
 */
 
-static int
+static bool
 init_graph_table(rdf_db *db)
 { size_t bytes = sizeof(graph**)*INITIAL_GRAPH_TABLE_SIZE;
   graph **p = PL_malloc_uncollectable(bytes);
@@ -2552,7 +2552,7 @@ init_graph_table(rdf_db *db)
 }
 
 
-static int
+static bool
 resize_graph_table(rdf_db *db)
 { int i = MSB(db->graphs.bucket_count);
   size_t bytes  = sizeof(graph**)*db->graphs.bucket_count;
@@ -3029,7 +3029,7 @@ rdf_graph_modified_(term_t graph_name, term_t ismodified, term_t hash)
 }
 
 
-static int
+static bool
 clear_modified(graph *g)
 { if ( g->md5 )
   { memcpy(g->unmodified_digest, g->digest, 16);
@@ -3294,7 +3294,7 @@ is_numerical_string(const literal *lit)
 }
 
 
-static int
+static bool
 same_type(atom_id id1, atom_id id2)
 { if ( id1 == id2 )
     return true;
@@ -3443,7 +3443,7 @@ handler  for  the  tree  as  nodes   are  either  already  destroyed  by
 free_literal() or by rdf_reset_db().
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 init_literal_table(rdf_db *db)
 { skiplist_init(&db->literals,
 		sizeof(literal*),	/* Payload size */
@@ -3582,7 +3582,7 @@ unalloc_triple(rdf_db *db, triple *t, int linger)
 		 *	    TRIPLE HASH		*
 		 *******************************/
 
-static int
+static bool
 init_triple_hash(rdf_db *db, int index, size_t count)
 { triple_hash *h = &db->hash[index];
   size_t bytes = sizeof(triple_bucket)*count;
@@ -3605,7 +3605,7 @@ init_triple_hash(rdf_db *db, int index, size_t count)
 }
 
 
-static int
+static bool
 size_triple_hash(rdf_db *db, int index, size_t size)
 { triple_hash *hash = &db->hash[index];
   int extra;
@@ -3934,7 +3934,7 @@ initial_size_triple_hash(rdf_db *db, int icol)
 }
 
 
-static int
+static bool
 init_tables(rdf_db *db)
 { int ic;
   triple_hash *by_none = &db->hash[ICOL(BY_NONE)];
@@ -4053,7 +4053,7 @@ not yet reclaimed the triple. I think that  should be fine because it is
 old and burried anyway, but still accessible for old queries.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 optimize_triple_hash(rdf_db *db, int icol, gen_t gen)
 { triple_hash *hash = &db->hash[icol];
 
@@ -4134,7 +4134,7 @@ new index is created and when the triple has been removed from the index
 links (below).
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static inline int
+static inline bool
 is_garbage_triple(triple *t, gen_t old_query_gen, gen_t old_reindex_gen)
 { if ( t->has_reindex_prev )
     return false;
@@ -4256,7 +4256,7 @@ gc_hashes(rdf_db *db, gen_t gen, gen_t reindex_gen)
 }
 
 
-static int
+static bool
 gc_set_busy(rdf_db *db)
 { int busy;
 
@@ -4277,7 +4277,7 @@ gc_clear_busy(rdf_db *db)
 }
 
 
-static int
+static bool
 gc_db(rdf_db *db, gen_t gen, gen_t reindex_gen)
 { char buf[64];
   int rc;
@@ -4303,7 +4303,7 @@ gc_db(rdf_db *db, gen_t gen, gen_t reindex_gen)
 }
 
 
-static int
+static bool
 suspend_gc(rdf_db *db)
 { int was_busy = db->gc.busy;
 
@@ -4860,7 +4860,7 @@ match_literals(int how, literal *p, literal *e, literal *v)
 }
 
 
-static int
+static bool
 match_numerical(int how, literal *p, literal *e, literal *v)
 { xsd_primary nv, np;
   literal_ex lex;
@@ -5005,7 +5005,7 @@ Matching is controlled by flags:
     - STR_MATCH_*		Additional string matching
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 match_triples(rdf_db *db, triple *t, triple *p, query *q, unsigned flags)
 { /* DEBUG(3, Sdprintf("match_triple(");
 	   print_triple(t, 0);
@@ -5299,7 +5299,7 @@ static const int double_byte_order[] = { 7,6,5,4,3,2,1,0 };
 static const int double_byte_order[] = { 0,1,2,3,4,5,6,7 };
 #endif
 
-static int
+static bool
 save_double(IOSTREAM *fd, double f)
 { unsigned char *cl = (unsigned char *)&f;
   unsigned int i;
@@ -5311,7 +5311,7 @@ save_double(IOSTREAM *fd, double f)
 }
 
 
-static int
+static bool
 save_atom(rdf_db *db, IOSTREAM *out, atom_t a, save_context *ctx)
 { saved *s;
   size_t len;
@@ -5353,7 +5353,7 @@ save_atom(rdf_db *db, IOSTREAM *out, atom_t a, save_context *ctx)
 }
 
 
-static int
+static bool
 save_predicate(rdf_db *db, IOSTREAM *out, predicate *p, save_context *ctx)
 { if ( ctx->version > 2 )
   { saved *s;
@@ -5372,7 +5372,7 @@ save_predicate(rdf_db *db, IOSTREAM *out, predicate *p, save_context *ctx)
   return save_atom(db, out, p->name, ctx);
 }
 
-static int
+static bool
 save_literal(rdf_db *db, IOSTREAM *out, literal *lit, save_context *ctx)
 { if ( ctx->version > 2 )
   { saved *s;
@@ -5474,7 +5474,7 @@ write_md5(rdf_db *db, IOSTREAM *out, atom_t src)
 }
 
 
-static int
+static bool
 save_db(query *q, IOSTREAM *out, atom_t src, int version)
 { rdf_db *db = q->db;
   triple *t, p;
@@ -5593,7 +5593,7 @@ load_int(IOSTREAM *fd)
 }
 
 
-static int
+static bool
 load_double(IOSTREAM *fd, double *fp)
 { double f;
   unsigned char *cl = (unsigned char *)&f;
@@ -5636,7 +5636,7 @@ typedef struct ld_context
 } ld_context;
 
 
-static int
+static bool
 add_object(rdf_db *db, void *obj, ld_array *ar)
 { if ( ar->loaded_id >= ar->allocated_size )
   { if ( ar->allocated_size == 0 )
@@ -5659,7 +5659,7 @@ add_object(rdf_db *db, void *obj, ld_array *ar)
   return true;
 }
 
-static int
+static bool
 add_atom(rdf_db *db, atom_t a, ld_context *ctx)
 { return add_object(db, (void*)a, &ctx->atoms);
 }
@@ -5676,7 +5676,7 @@ fetch_atom(ld_context *ctx, size_t idx)
    and the error is raised by PL_release_stream().
 */
 
-static int
+static bool
 load_error(IOSTREAM *in, const char *msg)
 { if ( !Sferror(in) )
     Sseterr(in, SIO_FERR, msg);
@@ -5778,7 +5778,7 @@ load_atom(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 }
 
 
-static int
+static bool
 add_predicate(rdf_db *db, predicate *p, ld_context *ctx)
 { return add_object(db, p, &ctx->predicates);
 }
@@ -5822,7 +5822,7 @@ load_predicate(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 }
 
 
-static int
+static bool
 add_literal(rdf_db *db, literal *lit, ld_context *ctx)
 { return add_object(db, lit, &ctx->literals);
 }
@@ -5840,7 +5840,7 @@ fetch_literal(ld_context *ctx, size_t idx)
    its input.  PL_recorded_external() trusts its input.
 */
 
-static int
+static bool
 valid_term_record(const char *rec, size_t len)
 { static predicate_t pred = 0;
   fid_t fid;
@@ -5995,7 +5995,7 @@ error:
 }
 
 
-static int
+static bool
 load_magic(IOSTREAM *in)
 { char *s = SAVE_MAGIC;
 
@@ -6013,7 +6013,7 @@ Note that we have two types  of   saved  states.  One holding many named
 graphs and one holding the content of exactly one named graph.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 { int c;
 
@@ -6076,7 +6076,7 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 }
 
 
-static int
+static bool
 prepare_loaded_triples(rdf_db *db, ld_context *ctx)
 { triple **t;
 
@@ -6329,7 +6329,7 @@ dec_digest(md5_byte_t *digest, md5_byte_t *add)
 }
 
 
-static int
+static bool
 md5_unify_digest(term_t t, md5_byte_t digest[16])
 { char hex_output[16*2];
   int di;
@@ -6463,7 +6463,7 @@ unlock_atoms(rdf_db *db, triple *t)
 #define LIT_NOERROR	0x2
 #define LIT_PARTIAL	0x4
 
-static int
+static bool
 get_lit_atom_ex(term_t t, atom_t *a, int flags)
 { if ( PL_get_atom(t, a) )
     return true;
@@ -6549,7 +6549,7 @@ get_object(rdf_db *db, term_t object, triple *t)
 }
 
 
-static int
+static bool
 get_src(term_t src, triple *t)
 { if ( src && !PL_is_variable(src) )
   { atom_t at;
@@ -6607,7 +6607,7 @@ ok:
 }
 
 
-static int
+static bool
 get_predicate(rdf_db *db, term_t t, predicate **p, query *q)
 { atom_t name;
 
@@ -6619,7 +6619,7 @@ get_predicate(rdf_db *db, term_t t, predicate **p, query *q)
 }
 
 
-static int
+static bool
 get_triple(rdf_db *db,
 	   term_t subject, term_t predicate, term_t object,
 	   triple *t, query *q)
@@ -6788,7 +6788,7 @@ simply recomputing it:
   - swap S<->O if the other is known is a no-op wrt the hash.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 inverse_partial_triple(triple *t)
 { predicate *i;
 
@@ -6813,7 +6813,7 @@ inverse_partial_triple(triple *t)
 }
 
 
-static int
+static bool
 get_graph(term_t src, triple *t)
 { atom_t at;
 
@@ -6843,7 +6843,7 @@ get_graph(term_t src, triple *t)
 }
 
 
-static int
+static bool
 unify_graph(term_t src, triple *t)
 { switch( PL_term_type(src) )
   { case PL_VARIABLE:
@@ -6877,7 +6877,7 @@ unify_graph(term_t src, triple *t)
 }
 
 
-static int
+static bool
 same_graph(triple *t1, triple *t2)
 { return t1->line     == t2->line &&
          t1->graph_id == t2->graph_id;
@@ -6885,7 +6885,7 @@ same_graph(triple *t1, triple *t2)
 
 
 
-static int
+static bool
 put_literal_value(term_t v, literal *lit)
 { switch(lit->objtype)
   { case OBJ_STRING:
@@ -6907,7 +6907,7 @@ put_literal_value(term_t v, literal *lit)
 }
 
 
-static int
+static bool
 unify_literal(term_t lit, literal *l)
 { term_t v = PL_new_term_ref();
 
@@ -6950,7 +6950,7 @@ unify_literal(term_t lit, literal *l)
 
 
 
-static int
+static bool
 unify_object(term_t object, triple *t)
 { if ( t->object_is_literal )
   { term_t lit = PL_new_term_ref();
@@ -7079,7 +7079,7 @@ mark_duplicate(rdf_db *db, triple *t, query *q)
 }
 
 
-static int
+static bool
 update_duplicates(rdf_db *db)
 { triple *t;
   int count = 0;
@@ -7145,7 +7145,7 @@ start_duplicate_admin(rdf_db *db)
 		 *	    TRANSACTIONS	*
 		 *******************************/
 
-static int
+static bool
 put_begin_end(term_t t, functor_t be, int level)
 { term_t av;
 
@@ -7341,7 +7341,7 @@ rdf_assert3(term_t subject, term_t predicate, term_t object)
 
 static void	free_search_state(search_state *state);
 
-static int
+static bool
 init_cursor_from_literal(search_state *state, literal *cursor)
 { triple *p = &state->pattern;
   size_t iv;
@@ -7376,7 +7376,7 @@ init_cursor_from_literal(search_state *state, literal *cursor)
 init_search_state(search_state *state, query *q)
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 init_search_state(search_state *state, query *query)
 { triple *p = &state->pattern;
 
@@ -7487,7 +7487,7 @@ allow_retry_state(search_state *state)
 }
 
 
-static int
+static bool
 new_answer(search_state *state, triple *t)
 { if ( !t->is_duplicate && state->db->duplicates_up_to_date )
     return true;
@@ -7536,7 +7536,7 @@ can keep a list of predicates that uses  a particular alt-hash, so we do
 not have to scan the whole cloud each time.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 hash_holds_candidates(rdf_db *db, unsigned int hash,
 		      predicate *p, predicate_cloud *pc,
 		      query *q)
@@ -7557,7 +7557,7 @@ hash_holds_candidates(rdf_db *db, unsigned int hash,
 }
 
 
-static int
+static bool
 next_sub_property(search_state *state)
 { if ( (state->flags & MATCH_SUBPROPERTY) )
   { triple *p = &state->pattern;
@@ -7617,7 +7617,7 @@ next_sub_property(search_state *state)
    product of the sub properties and the inverse/literal search.
 */
 
-static int
+static bool
 next_pattern(search_state *state)
 { triple_walker *tw = &state->cursor;
   triple *p = &state->pattern;
@@ -7705,7 +7705,7 @@ next_pattern(search_state *state)
 }
 
 
-static int
+static bool
 next_search_state(search_state *state)
 { triple *t, *t2;
   triple_walker *tw = &state->cursor;
@@ -7941,7 +7941,7 @@ typedef struct cl_state
   literal_ex	lit_ex;
 } cl_state;
 
-static int
+static bool
 indexedLiteral(const literal *lit)
 { if ( lit->objtype == OBJ_STRING )
     return lit->value.string != 0;
@@ -8021,7 +8021,7 @@ rdf_current_literal(term_t t, control_t h)
 }
 
 
-static int
+static bool
 update_triple(rdf_db *db, term_t action, triple *t, triple **updated, query *q)
 { term_t a = PL_new_term_ref();
   triple tmp, *new;
@@ -8255,7 +8255,7 @@ static long joined_mask = 0L;
 static broadcast_callback *callback_list;
 static broadcast_callback *callback_tail;
 
-static int
+static bool
 do_broadcast(term_t term, long mask)
 { if ( callback_list )
   { broadcast_callback *cb;
@@ -8552,7 +8552,7 @@ out:
 #define PRED_PROPERTY_COUNT 9
 static functor_t predicate_key[PRED_PROPERTY_COUNT];
 
-static int
+static bool
 unify_predicate_property(rdf_db *db, predicate *p, term_t option,
 			 functor_t f, query *q)
 { if ( f == FUNCTOR_symmetric1 )
@@ -8796,7 +8796,7 @@ hash_agenda(rdf_db *db, agenda *a, int size)
 }
 
 
-static int
+static bool
 in_agenda(agenda *a, atom_t resource)
 { visited *v;
 
@@ -8858,7 +8858,7 @@ append_agenda(rdf_db *db, agenda *a, atom_t res, uintptr_t d)
 }
 
 
-static int
+static bool
 can_reach_target(rdf_db *db, agenda *a, query *q)
 { triple_walker tw;
   int indexed = a->pattern.indexed;
@@ -8953,7 +8953,7 @@ bf_expand(rdf_db *db, agenda *a, atom_t resource, uintptr_t d, query *q)
 }
 
 
-static int
+static bool
 peek_agenda(rdf_db *db, agenda *a)
 { if ( a->to_return )
     return true;
@@ -9007,7 +9007,7 @@ TBD:	Implement bi-directional search if both Subject and Object are
 	given.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 directly_attached(term_t pred, term_t from, term_t to)
 { if ( PL_is_atom(pred) && PL_is_atom(from) )
     return PL_unify(to, from);
@@ -9016,7 +9016,7 @@ directly_attached(term_t pred, term_t from, term_t to)
 }
 
 
-static int
+static bool
 unify_distance(term_t d, uintptr_t dist)
 { if ( d )
     return PL_unify_integer(d, dist);
@@ -9187,7 +9187,7 @@ rdf_reachable5(term_t subj, term_t pred, term_t obj, term_t max_d, term_t d,
 
 static functor_t keys[16];		/* initialised in install_rdf_db() */
 
-static int
+static bool
 unify_statistics(rdf_db *db, term_t key, functor_t f)
 { int64_t v;
 
@@ -9376,7 +9376,7 @@ rdf_snapshot(term_t t)
     =avg_chain_len= and Which is one of =s=, =p=, etc.
 */
 
-static int
+static bool
 get_index_name(term_t t, int *index)
 { int i;
   char *s;
@@ -9575,7 +9575,7 @@ Reset the DB. It might be wiser to create  a new one and have a separate
 thread deleting the old one (e.g. do this in GC).
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 reset_db(rdf_db *db)
 { int rc;
 
@@ -9702,7 +9702,7 @@ rdf_checks_literal_references(term_t l)
 		 *******************************/
 
 
-static int
+static bool
 get_text_ex(term_t term, text *txt)
 { memset(txt, 0, sizeof(*txt));
 

@@ -365,7 +365,7 @@ nextwordA(const charA *s)
 #define cmp_pointA(i) (sort_pointA(i)>>8)
 
 
-static int
+static bool
 matchA(int how, const charA *f, const charA *l)
 { switch(how)
   { case STR_MATCH_ICASE:
@@ -656,7 +656,7 @@ typedef struct
 } lang_state;
 
 
-static int
+static bool
 create_chp(lang_state *s)
 { if ( s->choice_count < MAX_CHOICES )
   { lang_choice *cp = &s->choicepoints[s->choice_count];
@@ -672,7 +672,7 @@ create_chp(lang_state *s)
 }
 
 
-static int
+static bool
 next_choice(lang_state *s)
 { for ( ; s->choice_count > 0; s->choice_count-- )
   { lang_choice *cp = &s->choicepoints[s->choice_count-1];

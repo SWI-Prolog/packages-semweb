@@ -205,7 +205,7 @@ get_atom_map(term_t t, atom_map **map)
 }
 
 
-static int
+static bool
 unify_atom_map(term_t t, atom_map *map)
 { return PL_unify_term(t, PL_FUNCTOR, FUNCTOR_atom_map1,
 			    PL_POINTER, map);
@@ -274,7 +274,7 @@ integer_to_datum(intptr_t v)
 }
 
 
-static int
+static bool
 get_datum(term_t t, datum* d)
 { atom_t a;
   intptr_t l;
@@ -294,7 +294,7 @@ get_datum(term_t t, datum* d)
 }
 
 
-static int
+static bool
 get_search_datum(term_t t, node_data_ex *search)
 { atom_t a;
   intptr_t l;
@@ -318,7 +318,7 @@ get_search_datum(term_t t, node_data_ex *search)
 }
 
 
-static int
+static bool
 unify_datum(term_t t, datum d)
 { uintptr_t v = (uintptr_t)d;
 
@@ -370,7 +370,7 @@ format_datum(datum d, char *buf)
 		 *******************************/
 
 static int insert_atom_set(atom_map *map, atom_set *as, datum a);
-static int insert_atom_hash(atom_chash *hash, datum add);
+static bool insert_atom_hash(atom_chash *hash, datum add);
 
 #define AS_INITIAL_SIZE 4
 
@@ -380,7 +380,7 @@ implementation is an adapted copy from   XPCE's  class hash_table, using
 closed hash-tables.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 init_atom_set(atom_map *map, atom_set *as, datum a0)
 { if ( (as->entries = malloc(SIZEOF_ATOM_HASH(AS_INITIAL_SIZE))) )
   { size_t i;
@@ -407,7 +407,7 @@ hash_datum(datum d)
 
 
 #ifdef O_SECURE
-static int
+static bool
 at_least_one_empty(atom_chash *ah)
 { datum *p = ah->atoms;
   datum *e = &ah->atoms[ah->allocated];
@@ -429,7 +429,7 @@ returns true if datum is in the  set. This function can run concurrently
 with insert/delete.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 in_atom_set(atom_set *as, datum a)
 { atom_chash *snap = as->entries;
   unsigned int start = hash_datum(a) % snap->allocated;
@@ -449,7 +449,7 @@ in_atom_set(atom_set *as, datum a)
 }
 
 
-static int
+static bool
 resize_atom_set(atom_map *map, atom_set *as, size_t size)
 { atom_chash *new = malloc(SIZEOF_ATOM_HASH(size));
 
@@ -479,7 +479,7 @@ resize_atom_set(atom_map *map, atom_set *as, size_t size)
 }
 
 
-static int
+static bool
 insert_atom_hash(atom_chash *hash, datum add)
 { datum *d = &hash->atoms[hash_datum(add) % hash->allocated];
   datum *e = &hash->atoms[hash->allocated];
@@ -975,7 +975,7 @@ Spec is one of
 	* between(Low, High)
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
-static int
+static bool
 between_keys(atom_map *map, intptr_t min, intptr_t max, term_t head, term_t tail)
 { skiplist_enum state;
   node_data *data;

@@ -64,13 +64,13 @@ init_triple_buffer(triple_buffer *b)
 }
 
 
-static inline int
+static inline bool
 is_empty_buffer(triple_buffer *b)
 { return b->top == b->base;
 }
 
 
-static inline int
+static inline bool
 buffer_triple(triple_buffer *b, triple *t)
 { if ( b->top < b->max )
   { *b->top++ = t;

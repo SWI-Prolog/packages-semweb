@@ -42,7 +42,7 @@ COMMON(int) permission_error(const char *op, const char *type, const char *obj,
 COMMON(int) get_prefixed_iri(rdf_db *db, term_t t, atom_t *a);
 COMMON(void) flush_prefix_cache(void);
 
-static inline int
+static inline bool
 get_iri_ex(rdf_db *db, term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
     return true;
@@ -52,7 +52,7 @@ get_iri_ex(rdf_db *db, term_t t, atom_t *a)
 }
 
 
-static inline int
+static inline bool
 get_atom_or_var_ex(term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
     return true;
@@ -65,7 +65,7 @@ get_atom_or_var_ex(term_t t, atom_t *a)
 }
 
 
-static inline int
+static inline bool
 get_resource_or_var_ex(rdf_db *db, term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
     return true;
@@ -82,7 +82,7 @@ get_resource_or_var_ex(rdf_db *db, term_t t, atom_t *a)
 }
 
 
-static inline int
+static inline bool
 get_bool_arg_ex(int a, term_t t, int *val)
 { term_t arg = PL_new_term_ref();
 

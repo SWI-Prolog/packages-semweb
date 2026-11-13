@@ -1,4 +1,4 @@
-static int
+static bool
 wcis_pn_chars_base(int c)
 { if ( c <= 0x1fff )
   { if ( c <= 0x00d6 )
@@ -55,7 +55,7 @@ wcis_pn_chars_base(int c)
   }
 }
 
-static int
+static bool
 wcis_pn_chars_extra(int c)
 { if ( c <= 0x0039 )
   { if ( c <= 0x002d )

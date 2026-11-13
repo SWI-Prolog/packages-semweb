@@ -304,7 +304,7 @@ typedef struct string_buffer
 } string_buffer;
 
 
-static int
+static bool
 growBuffer(string_buffer *b, int c)
 { assert(c != -1);
 
@@ -360,7 +360,7 @@ discardBuf(string_buffer *b)
     free(b->buf);
 }
 
-static inline int
+static inline bool
 addBuf_wchar(string_buffer *b, int c)
 { if ( b->in < b->end )
   { *b->in++ = c;
@@ -379,7 +379,7 @@ utf16_encode(int c, int *lp, int *tp)
 }
 #endif
 
-static inline int
+static inline bool
 addBuf(string_buffer *b, int c)
 {
 #if SIZEOF_WCHAR_T == 2
@@ -511,7 +511,7 @@ hexd(int c)
 #define INIT_PREFIX_SIZE	64
 #define INIT_BNODE_SIZE		64
 
-static int
+static bool
 init_hash_map(hash_map *hm, int size)
 { hm->entries = malloc(sizeof(*hm->entries)*size);
 
@@ -575,7 +575,7 @@ lookup_hash_map(hash_map *hm, const wchar_t *name)
 }
 
 
-static int
+static bool
 add_hash_map(hash_map *hm, hash_cell *c)
 { int key = wcs_hash(c->name) % hm->size;
 
@@ -586,7 +586,7 @@ add_hash_map(hash_map *hm, hash_cell *c)
 }
 
 
-static int
+static bool
 add_string_hash_map(hash_map *hm,
 		    const wchar_t *name, const wchar_t *value)
 { hash_cell *c;
@@ -612,7 +612,7 @@ add_string_hash_map(hash_map *hm,
 
 static int	next(turtle_state *ts);
 
-static int
+static bool
 print_message(turtle_state *ts, term_t ex1, int is_error)
 { term_t ex;
   IOPOS *pos;
@@ -692,7 +692,7 @@ print_message(turtle_state *ts, term_t ex1, int is_error)
 }
 
 
-static int
+static bool
 syntax_message(turtle_state *ts, const char *msg, int is_error)
 { term_t ex1;
 
@@ -709,7 +709,7 @@ syntax_message(turtle_state *ts, const char *msg, int is_error)
   return print_message(ts, ex1, is_error);
 }
 
-static int
+static bool
 syntax_warning(turtle_state *ts, const char *msg)
 { return syntax_message(ts, msg, false);
 }
@@ -819,7 +819,7 @@ canonicaliseResourcePath(wchar_t *path)
 		 *	     SKIPPING		*
 		 *******************************/
 
-static int
+static bool
 skip_ws_no_comment(turtle_state *ts)
 { int c = ts->current_char;
 
@@ -832,7 +832,7 @@ skip_ws_no_comment(turtle_state *ts)
 }
 
 
-static int
+static bool
 skip_comment_line(turtle_state *ts)
 { int c;
 
@@ -852,7 +852,7 @@ skip_comment_line(turtle_state *ts)
 /* skip_ws() skips white zero or more white space and #-comments
 */
 
-static int
+static bool
 skip_ws(turtle_state *ts)
 { for(;;)
   { if ( skip_ws_no_comment(ts) )
@@ -935,7 +935,7 @@ new_resource(turtle_state *ts, const wchar_t *iri)
 }
 
 
-static int
+static bool
 set_atom_resource(resource *r, atom_t handle)
 { if ( r->v.r.handle )
   { if ( r->v.r.handle == handle )
@@ -1021,7 +1021,7 @@ free_resources(turtle_state *ts)
 }
 
 
-static int
+static bool
 turtle_existence_error(turtle_state *ts, const char *what, term_t t)
 { term_t ex1;
 
@@ -1154,14 +1154,14 @@ make_absolute_resource(turtle_state *ts, const wchar_t *uri)
 		 *	   PARSER OBJECT	*
 		 *******************************/
 
-static int	clear_turtle_parser(turtle_state *ts);
-static int	init_base_uri(turtle_state *ts);
-static int	read_predicate_object_list(turtle_state *ts, const char *end);
+static bool	clear_turtle_parser(turtle_state *ts);
+static bool	init_base_uri(turtle_state *ts);
+static bool	read_predicate_object_list(turtle_state *ts, const char *end);
 static int	read_object(turtle_state *ts);
-static int	set_subject(turtle_state *ts, resource *r, resource **old);
-static int	set_predicate(turtle_state *ts, resource *r, resource **old);
-static int	set_graph(turtle_state *ts, resource *r, resource **old);
-static int	set_default_graph(turtle_state *ts, resource *r, resource **old);
+static bool	set_subject(turtle_state *ts, resource *r, resource **old);
+static bool	set_predicate(turtle_state *ts, resource *r, resource **old);
+static bool	set_graph(turtle_state *ts, resource *r, resource **old);
+static bool	set_default_graph(turtle_state *ts, resource *r, resource **old);
 static int	statement(turtle_state *ts);
 
 static turtle_state *
@@ -1185,7 +1185,7 @@ new_turtle_parser(IOSTREAM *s)
 }
 
 
-static int
+static bool
 clear_turtle_parser(turtle_state *ts)
 { int rc;
 
@@ -1223,7 +1223,7 @@ free_turtle_parser(turtle_state *ts)
 }
 
 
-static int
+static bool
 set_subject(turtle_state *ts, resource *r, resource **old)
 { if ( old )
   { *old = ts->current_subject;
@@ -1237,7 +1237,7 @@ set_subject(turtle_state *ts, resource *r, resource **old)
 }
 
 
-static int
+static bool
 set_anon_subject(turtle_state *ts, resource **old)
 { resource *r;
 
@@ -1250,7 +1250,7 @@ set_anon_subject(turtle_state *ts, resource **old)
 }
 
 
-static int
+static bool
 set_predicate(turtle_state *ts, resource *r, resource **old)
 { if ( old )
   { *old = ts->current_predicate;
@@ -1264,7 +1264,7 @@ set_predicate(turtle_state *ts, resource *r, resource **old)
 }
 
 
-static int
+static bool
 set_format(turtle_state *ts, format fmt)
 { if ( ts->format != fmt )
   { switch(fmt)
@@ -1286,7 +1286,7 @@ set_format(turtle_state *ts, format fmt)
 }
 
 
-static int
+static bool
 set_graph(turtle_state *ts, resource *r, resource **old)
 { if ( old )
   { *old = ts->current_graph;
@@ -1300,7 +1300,7 @@ set_graph(turtle_state *ts, resource *r, resource **old)
 }
 
 
-static int
+static bool
 set_default_graph(turtle_state *ts, resource *r, resource **old)
 { if ( old )
   { *old = ts->default_graph;
@@ -1314,7 +1314,7 @@ set_default_graph(turtle_state *ts, resource *r, resource **old)
 }
 
 
-static int
+static bool
 set_empty_prefix(turtle_state *ts, const resource *r)
 { wchar_t *d;
 
@@ -1332,7 +1332,7 @@ set_empty_prefix(turtle_state *ts, const resource *r)
 }
 
 
-static int
+static bool
 init_base_uri(turtle_state *ts)
 { const wchar_t *s;
 
@@ -1348,7 +1348,7 @@ init_base_uri(turtle_state *ts)
 }
 
 
-static int
+static bool
 set_base_uri(turtle_state *ts, const resource *r)
 { wchar_t *old = ts->base_uri;
 
@@ -1365,7 +1365,7 @@ set_base_uri(turtle_state *ts, const resource *r)
 }
 
 
-static int
+static bool
 set_prefix(turtle_state *ts, const wchar_t *prefix, resource *r)
 { hash_cell *c;
 
@@ -1422,7 +1422,7 @@ o_name(object *o, char *buf, size_t size)
 }
 
 
-static int
+static bool
 put_resource(turtle_state *ts, term_t t, resource *r)
 { switch ( r->type )
   { case R_RESOURCE:
@@ -1459,7 +1459,7 @@ put_resource(turtle_state *ts, term_t t, resource *r)
 }
 
 
-static int
+static bool
 put_object(turtle_state *ts, term_t t, object *o)
 { if ( o->type == O_RESOURCE )
   { return put_resource(ts, t, o->value.r);
@@ -1489,7 +1489,7 @@ put_object(turtle_state *ts, term_t t, object *o)
 }
 
 
-static int
+static bool
 put_graph(turtle_state *ts, term_t g)
 { resource *cg;
 
@@ -1519,7 +1519,7 @@ put_graph(turtle_state *ts, term_t g)
 }
 
 
-static int
+static bool
 got_triple(turtle_state *ts, resource *s, resource *p, object *o)
 { if ( ts->count++ == 0 && ts->format == D_AUTO )
     set_format(ts, D_TURTLE);
@@ -1554,7 +1554,7 @@ got_triple(turtle_state *ts, resource *s, resource *p, object *o)
   }
 }
 
-static int
+static bool
 got_resource_triple(turtle_state *ts, resource *r)
 { object o;
 
@@ -1565,7 +1565,7 @@ got_resource_triple(turtle_state *ts, resource *r)
 }
 
 
-static int
+static bool
 got_anon_triple(turtle_state *ts)
 { resource anon;
 
@@ -1576,7 +1576,7 @@ got_anon_triple(turtle_state *ts)
 }
 
 
-static int
+static bool
 got_next_triple(turtle_state *ts, resource *prev, resource *next)
 { object o;
 
@@ -1587,13 +1587,13 @@ got_next_triple(turtle_state *ts, resource *prev, resource *next)
 }
 
 
-static int
+static bool
 got_literal_triple(turtle_state *ts, object *o)
 { return got_triple(ts, ts->current_subject, ts->current_predicate, o);
 }
 
 
-static int
+static bool
 got_lang_triple(turtle_state *ts, size_t len, const wchar_t *text,
 		const wchar_t *lang)
 { object o;
@@ -1608,7 +1608,7 @@ got_lang_triple(turtle_state *ts, size_t len, const wchar_t *text,
 }
 
 
-static int
+static bool
 got_typed_triple(turtle_state *ts, size_t len, const wchar_t *text,
 		 resource *type)
 { object o;
@@ -1622,7 +1622,7 @@ got_typed_triple(turtle_state *ts, size_t len, const wchar_t *text,
   return got_literal_triple(ts, &o);
 }
 
-static int
+static bool
 got_plain_triple(turtle_state *ts, size_t len, const wchar_t *text)
 { object o;
 
@@ -1645,7 +1645,7 @@ numeric_type(number_type type)
   }
 }
 
-static int
+static bool
 got_numeric_triple(turtle_state *ts, const wchar_t *text, number_type type)
 { object o;
 
@@ -1659,7 +1659,7 @@ got_numeric_triple(turtle_state *ts, const wchar_t *text, number_type type)
 }
 
 
-static int
+static bool
 got_boolean_triple(turtle_state *ts, int istrue)
 { object o;
 
@@ -1678,7 +1678,7 @@ got_boolean_triple(turtle_state *ts, int istrue)
 		 *	      PARSING		*
 		 *******************************/
 
-static inline int
+static inline bool
 wcis_pn_chars_u(int c)			/* 164s */
 { return ( wcis_pn_chars_base(c) ||
 	   c == '_'
@@ -1686,7 +1686,7 @@ wcis_pn_chars_u(int c)			/* 164s */
 }
 
 
-static inline int
+static inline bool
 wcis_pn_chars(int c)
 { return ( wcis_pn_chars_u(c) ||
 	   wcis_pn_chars_extra(c)
@@ -1735,7 +1735,7 @@ read_uchar(turtle_state *ts, int *cp)
 }
 
 
-static inline int
+static inline bool
 starts_plx(int c)
 { return (c == '%' || c == '\\');
 }
@@ -1849,7 +1849,7 @@ read_pn_prefix(turtle_state *ts, string_buffer *b)
 }
 
 
-static int
+static bool
 pn_local_start(int c)
 { return ( wcis_pn_chars_u(c) ||
 	   c == ':' ||
@@ -2133,7 +2133,7 @@ read_iri(turtle_state *ts, int flags)
    is advanced to the next ; or end-of-statement.
 */
 
-static int
+static bool
 read_verb(turtle_state *ts)
 { for(;;)
   { resource *r;
@@ -2332,7 +2332,7 @@ read_digits(turtle_state *ts, string_buffer *b)
    we either close or discard the buffer
 */
 
-static int
+static bool
 read_exponent(turtle_state *ts, string_buffer *num)
 { int rc;
 
@@ -2356,7 +2356,7 @@ read_exponent(turtle_state *ts, string_buffer *num)
 }
 
 
-static int
+static bool
 read_number(turtle_state *ts, string_buffer *num, number_type *numtype)
 { int rc;
 
@@ -2575,7 +2575,7 @@ read_object_list(turtle_state *ts)
 }
 
 
-static int
+static bool
 read_predicate_object_list(turtle_state *ts, const char *end)
 { for(;;)
   { if ( !read_verb(ts)	||
@@ -2737,7 +2737,7 @@ sparql_base_directive(turtle_state *ts)
 }
 
 
-static int
+static bool
 sparql_prefix_directive(turtle_state *ts)
 { return ( skip_ws(ts) &&
 	   prefix_directive(ts, false) );
@@ -3099,7 +3099,7 @@ static PL_blob_t turtle_blob =
 };
 
 
-static int
+static bool
 get_turtle_parser(term_t t, turtle_state **ts)
 { PL_blob_t *type;
   void *data;
@@ -3123,7 +3123,7 @@ get_turtle_parser(term_t t, turtle_state **ts)
 }
 
 
-static int
+static bool
 unify_turtle_parser(term_t parser, turtle_state *ts)
 { parser_symbol *ps;
 
@@ -3458,7 +3458,7 @@ skip_plx(const char *s, const char *e)
   return NULL;
 }
 
-static int
+static bool
 is_pn_local(const char *s, size_t len)
 { if ( len > 0 )
   { const char *e = &s[len];
@@ -3503,7 +3503,7 @@ wskip_plx(const pl_wchar_t *s, const pl_wchar_t *e)
 }
 
 
-static int
+static bool
 wis_pn_local(const pl_wchar_t *s, size_t len)
 { if ( len > 0 )
   { const pl_wchar_t *e = &s[len];
@@ -3841,7 +3841,7 @@ turtle_write_uri(term_t Stream, term_t Value)
 /* Local escape characters are: ~.-!$&'()*+,;=/?#@%_
 */
 
-static inline int
+static inline bool
 wr_is_local_escape(int c)
 { return is_local_escape(c) && !strchr("_-%", c);
 }

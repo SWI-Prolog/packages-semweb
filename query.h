@@ -214,7 +214,7 @@ alive_triple(query *q, triple *t)
 }
 
 
-static inline int
+static inline bool
 overlap_lifespan(lifespan *l1, lifespan *l2)
 { if ( l1->died < l2->born ||		/* l1 entirely before l2 */
        l2->died < l1->born )		/* l2 entirely before l1 */
@@ -253,7 +253,7 @@ transaction_max_gen(query *q)
 { return q->stack->tr_gen_max;
 }
 
-static inline int
+static inline bool
 is_wr_transaction_gen(query *q, gen_t gen)
 { if ( gen >= q->stack->tr_gen_base &&
        gen <= q->stack->tr_gen_max )

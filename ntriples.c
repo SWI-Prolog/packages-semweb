@@ -106,7 +106,7 @@ is_lang_char1(int c)
 { return (c < 128 ? (char_type[c] & (LC|UC)) != 0 : false);
 }
 
-static inline int
+static inline bool
 is_lang_char(int c)
 { return (c < 128 ? (char_type[c] & (LC|UC|DI)) != 0 : false) || c == '-';
 }
@@ -131,7 +131,7 @@ hexd(int c)
 }
 
 
-static inline int
+static inline bool
 wcis_pn_chars_u(int c)			/* 158s */
 { return ( wcis_pn_chars_base(c) ||
 	   c == '_' || c == ':'
@@ -146,7 +146,7 @@ wcis_pn_chars_du(int c)
 	 );
 }
 
-static inline int
+static inline bool
 wcis_pn_chars(int c)			/* 160s */
 { return ( wcis_pn_chars_u(c) ||
 	   c == '-' ||
@@ -217,7 +217,7 @@ typedef struct string_buffer
 } string_buffer;
 
 
-static int
+static bool
 growBuffer(string_buffer *b, int c)
 { assert(c != -1);
 
@@ -275,7 +275,7 @@ discardBuf(string_buffer *b)
 }
 
 
-static inline int
+static inline bool
 addBuf_wchar(string_buffer *b, int c)
 { if ( b->in < b->end )
   { *b->in++ = c;
@@ -294,7 +294,7 @@ utf16_encode(int c, int *lp, int *tp)
 }
 #endif
 
-static inline int
+static inline bool
 addBuf(string_buffer *b, int c)
 {
 #if SIZEOF_WCHAR_T == 2
@@ -321,7 +321,7 @@ bufSize(string_buffer *b)
 		 *	     SKIPPING		*
 		 *******************************/
 
-static int
+static bool
 skip_ws(IOSTREAM *in, int *cp)
 { int c = *cp;
 
@@ -334,7 +334,7 @@ skip_ws(IOSTREAM *in, int *cp)
 }
 
 
-static int
+static bool
 skip_comment_line(IOSTREAM *in, int *cp)
 { int c;
 
@@ -623,7 +623,7 @@ read_graph(IOSTREAM *in, term_t graph, int *cp)
 }
 
 
-static int
+static bool
 wrap_literal(term_t lit)
 { return PL_cons_functor_v(lit, FUNCTOR_literal1, lit);
 }
@@ -800,7 +800,7 @@ check_full_stop(IOSTREAM *in, int *cp)
 }
 
 
-static int
+static bool
 read_ntuple(term_t from, term_t triple, int arity)
 { IOSTREAM *in;
   int rc;

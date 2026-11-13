@@ -37,7 +37,7 @@
 
 static functor_t FUNCTOR_literal1;
 
-static int
+static bool
 init_resource_hash(resource_db *rdb)
 { size_t bytes = sizeof(resource**)*INITIAL_RESOURCE_TABLE_SIZE;
   resource **r = rdf_malloc(rdb->db, bytes);
@@ -100,7 +100,7 @@ erase_resource_hash(resource_db *rdb)
 }
 
 
-static int
+static bool
 resize_resource_table(resource_db *rdb)
 { int i = MSB(rdb->hash.bucket_count);
   size_t bytes  = sizeof(resource**)*rdb->hash.bucket_count;
