@@ -45,9 +45,9 @@ COMMON(void) flush_prefix_cache(void);
 static inline int
 get_iri_ex(rdf_db *db, term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
-    return TRUE;
+    return true;
   if ( get_prefixed_iri(db, t, a) )
-    return TRUE;
+    return true;
   return PL_type_error("iri", t);
 }
 
@@ -55,10 +55,10 @@ get_iri_ex(rdf_db *db, term_t t, atom_t *a)
 static inline int
 get_atom_or_var_ex(term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
-    return TRUE;
+    return true;
   if ( PL_is_variable(t) )
   { *a = 0L;
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("atom", t);
@@ -68,15 +68,15 @@ get_atom_or_var_ex(term_t t, atom_t *a)
 static inline int
 get_resource_or_var_ex(rdf_db *db, term_t t, atom_t *a)
 { if ( PL_get_atom(t, a) )
-    return TRUE;
+    return true;
   if ( PL_is_variable(t) )
   { *a = 0L;
-    return TRUE;
+    return true;
   }
   if ( get_prefixed_iri(db, t, a) )
-    return TRUE;
+    return true;
   if ( is_literal(t) )
-    return FALSE;			/* fail on rdf(literal(_), ...) */
+    return false;			/* fail on rdf(literal(_), ...) */
 
   return PL_type_error("atom", t);
 }

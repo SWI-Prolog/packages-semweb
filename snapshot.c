@@ -154,7 +154,7 @@ release_snapshot(atom_t symbol)
   free_snapshot(ss);
   rdf_free(ss->db, ss, sizeof(*ss));
 
-  return TRUE;
+  return true;
 }
 
 static int
@@ -185,7 +185,7 @@ write_snapshot(IOSTREAM *s, atom_t symbol, int flags)
   { Sfprintf(s, "<rdf-snapshot>(%s)", gen_name(ss->rd_gen, buf));
   }
 
-  return TRUE;
+  return true;
 }
 
 static PL_blob_t snap_blob =
@@ -221,13 +221,13 @@ get_snapshot(term_t t, snapshot **ssp)
     if ( ss->symbol )
     { *ssp = ss;
 
-      return TRUE;
+      return true;
     }
 
     return -1;
   }
 
-  return FALSE;
+  return false;
 }
 
 

@@ -50,13 +50,13 @@ permission_error(const char *op, const char *type, const char *obj,
 
   if ( !(ex = PL_new_term_ref()) ||
        !(ctx = PL_new_term_ref()) )
-    return FALSE;
+    return false;
 
   if ( msg )
   { if ( !PL_unify_term(ctx, PL_FUNCTOR_CHARS, "context", 2,
 			       PL_VARIABLE,
 			       PL_CHARS, msg) )
-      return FALSE;
+      return false;
   }
 
   if ( !PL_unify_term(ex, PL_FUNCTOR_CHARS, "error", 2,
@@ -65,7 +65,7 @@ permission_error(const char *op, const char *type, const char *obj,
 		        PL_CHARS, type,
 		        PL_CHARS, obj,
 		      PL_TERM, ctx) )
-    return FALSE;
+    return false;
 
   return PL_raise_exception(ex);
 }
@@ -174,25 +174,25 @@ get_prefixed_iri(rdf_db *db, term_t t, atom_t *ap)
 
     _PL_get_arg(1, t, a);
     if ( !PL_get_atom(a, &alias) )
-      return FALSE;
+      return false;
     _PL_get_arg(2, t, a);
     if ( !PL_get_atom(a, &local) )
-      return FALSE;
+      return false;
 
     if ( (uri = cached_expansion(alias, local)) )
     { *ap = uri;
-      return TRUE;
+      return true;
     }
 
     if ( (uri = expand_prefix(db, alias, local)) )
     { cache_expansion(alias, local, uri);
 
       *ap = uri;
-      return TRUE;
+      return true;
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -204,5 +204,5 @@ init_errors(void)
 { MKFUNCTOR(literal, 1);
   FUNCTOR_colon2 = PL_new_functor(PL_new_atom(":"), 2);
 
-  return TRUE;
+  return true;
 }

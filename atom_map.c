@@ -281,13 +281,13 @@ get_datum(term_t t, datum* d)
 
   if ( PL_get_atom(t, &a) )
   { *d = atom_to_datum(a);
-    return TRUE;
+    return true;
   } else if ( PL_get_intptr(t, &l) )
   { if ( l < MAP_MIN_INT || l > MAP_MAX_INT )
       return PL_representation_error("integer_range");
 
     *d = integer_to_datum(l);
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("atom or integer", t);
@@ -304,14 +304,14 @@ get_search_datum(term_t t, node_data_ex *search)
   if ( PL_get_atom(t, &a) )
   { search->data.key = atom_to_datum(a);
     search->atom.handle   = a;
-    search->atom.resolved = FALSE;
-    return TRUE;
+    search->atom.resolved = false;
+    return true;
   } else if ( PL_get_intptr(t, &l) )
   { if ( l < MAP_MIN_INT || l > MAP_MAX_INT )
       return PL_representation_error("integer_range");
 
     search->data.key = integer_to_datum(l);
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("atom or integer", t);
@@ -393,10 +393,10 @@ init_atom_set(atom_map *map, atom_set *as, datum a0)
     insert_atom_set(map, as, a0);
     lock_datum(a0);
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -414,10 +414,10 @@ at_least_one_empty(atom_chash *ah)
 
   for(; p<e; p++)
   { if ( *p == EMPTY )
-      return TRUE;
+      return true;
   }
 
-  return FALSE;
+  return false;
 }
 #endif
 
@@ -425,7 +425,7 @@ at_least_one_empty(atom_chash *ah)
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 in_atom_set(atom_set *as, datum a)
 
-returns TRUE if datum is in the  set. This function can run concurrently
+returns true if datum is in the  set. This function can run concurrently
 with insert/delete.
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
@@ -438,14 +438,14 @@ in_atom_set(atom_set *as, datum a)
 
   for(;;)
   { if ( *d == a )
-      return TRUE;
+      return true;
     if ( *d == EMPTY )
-      return FALSE;
+      return false;
     if ( ++d == e )
       d = snap->atoms;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -472,10 +472,10 @@ resize_atom_set(atom_map *map, atom_set *as, size_t size)
     as->entries = new;			/* must be synchronized */
     deferred_free(&map->defer, old);	/* leave to GC */
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -536,7 +536,7 @@ delete_atom_set(atom_map *map, atom_set *as, datum a)
       i = 0;
   }
   if ( as->entries->atoms[i] == EMPTY )
-    return FALSE;				/* not in table */
+    return false;				/* not in table */
 
   as->size--;
   as->entries->atoms[i] = EMPTY;		/* R1 */
@@ -560,7 +560,7 @@ delete_atom_set(atom_map *map, atom_set *as, datum a)
   }
 
   SECURE(assert(at_least_one_empty(as->entries)));
-  return TRUE;
+  return true;
 }
 
 
@@ -671,7 +671,7 @@ destroy_atom_map(term_t handle)
 { atom_map *m;
 
   if ( !get_atom_map(handle, &m) )
-    return FALSE;
+    return false;
 
   LOCK(m);
   if ( m->defer.active )
@@ -684,7 +684,7 @@ destroy_atom_map(term_t handle)
   simpleMutexDelete(&m->lock);
   free(m);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -703,7 +703,7 @@ insert_atom_map4(term_t handle, term_t from, term_t to, term_t keys)
   if ( !get_atom_map(handle, &map) ||
        !get_search_datum(from, &search) ||
        !get_datum(to, &a2) )
-    return FALSE;
+    return false;
 
   enter_scan(&map->defer);
   if ( (data=skiplist_find(&map->list, &search)) )
@@ -731,7 +731,7 @@ insert_atom_map4(term_t handle, term_t from, term_t to, term_t keys)
 
     if ( keys && !PL_unify_integer(keys, map->list.count+1) )
     { exit_scan(&map->defer);
-      return FALSE;
+      return false;
     }
     if ( !init_atom_set(map, &search.data.values, a2) )
     { exit_scan(&map->defer);
@@ -773,7 +773,7 @@ insert_atom_map4(term_t handle, term_t from, term_t to, term_t keys)
   }
 
   exit_scan(&map->defer);
-  return TRUE;
+  return true;
 }
 
 
@@ -795,7 +795,7 @@ delete_atom_map2(term_t handle, term_t from)
 
   if ( !get_atom_map(handle, &map) ||
        !get_search_datum(from, &search) )
-    return FALSE;
+    return false;
 
   LOCK(map);
   enter_scan(&map->defer);
@@ -806,7 +806,7 @@ delete_atom_map2(term_t handle, term_t from)
   exit_scan(&map->defer);
   UNLOCK(map);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -820,7 +820,7 @@ delete_atom_map3(term_t handle, term_t from, term_t to)
   if ( !get_atom_map(handle, &map) ||
        !get_search_datum(from, &search) ||
        !get_datum(to, &a2) )
-    return FALSE;
+    return false;
 
   enter_scan(&map->defer);
   if ( (data = skiplist_find(&map->list, &search)) &&
@@ -843,7 +843,7 @@ delete_atom_map3(term_t handle, term_t from, term_t to)
   }
   exit_scan(&map->defer);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -885,16 +885,16 @@ find_atom_map_protected(atom_map  *map, term_t keys, term_t literals)
   while(PL_get_list(tail, head, tail))
   { node_data *data;
     node_data_ex search;
-    int neg = FALSE;
+    int neg = false;
 
     if ( PL_is_functor(head, FUNCTOR_not1) )
     { _PL_get_arg(1, head, tmp);
       if ( !get_search_datum(tmp, &search) )
-	return FALSE;
-      neg = TRUE;
+	return false;
+      neg = true;
     } else
     { if ( !get_search_datum(head, &search) )
-	return FALSE;
+	return false;
     }
 
     if ( (data = skiplist_find(&map->list, &search)) )
@@ -917,7 +917,7 @@ find_atom_map_protected(atom_map  *map, term_t keys, term_t literals)
     return PL_domain_error("keywords", keys);
 
   if ( !PL_put_term(tail, literals) )
-    return FALSE;
+    return false;
   ah=as[0].set->entries;
 
   for(ca=0; ca<ah->allocated; ca++)
@@ -939,7 +939,7 @@ find_atom_map_protected(atom_map  *map, term_t keys, term_t literals)
 
     if ( !PL_unify_list(tail, head, tail) ||
 	 !unify_datum(head, a) )
-      return FALSE;
+      return false;
 next:;
   }
 
@@ -953,7 +953,7 @@ find_atom_map(term_t handle, term_t keys, term_t literals)
   foreign_t rc;
 
   if ( !get_atom_map(handle, &map) )
-    return FALSE;
+    return false;
 
   enter_scan(&map->defer);
   rc = find_atom_map_protected(map, keys, literals);
@@ -995,7 +995,7 @@ between_keys(atom_map *map, intptr_t min, intptr_t max, term_t head, term_t tail
       if ( !PL_unify_list(tail, head, tail) ||
 	   !unify_datum(head, data->key) )
       { skiplist_find_destroy(&state);
-	return FALSE;
+	return false;
       }
 
       if ( !(data = skiplist_find_next(&state)) ||
@@ -1006,7 +1006,7 @@ between_keys(atom_map *map, intptr_t min, intptr_t max, term_t head, term_t tail
     skiplist_find_destroy(&state);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1030,7 +1030,7 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
     { if ( !PL_unify_list(tail, head, tail) ||
 	   !unify_datum(head, data->key) )
       { skiplist_find_destroy(&state);
-	return FALSE;
+	return false;
       }
     }
     skiplist_find_destroy(&state);
@@ -1041,7 +1041,7 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
 
     _PL_get_arg(1, spec, a);
     if ( !get_search_datum(a, &search) )
-      return FALSE;
+      return false;
 
     if ( (data = skiplist_find(&map->list, &search)) )
     { intptr_t size = (intptr_t)data->values.size;
@@ -1051,7 +1051,7 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
       assert(size == 0);
     }
 
-    return FALSE;
+    return false;
   } else if ( (name == ATOM_prefix || name == ATOM_case) && arity == 1 )
   { term_t a = PL_new_term_ref();
     atom_t prefix, first_a;
@@ -1062,12 +1062,12 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
 
     _PL_get_arg(1, spec, a);
     if ( !PL_get_atom_ex(a, &prefix) )
-      return FALSE;
+      return false;
     first_a = first_atom(prefix, STR_MATCH_PREFIX);
 
     search.data.key = atom_to_datum(first_a);
     search.atom.handle = first_a;
-    search.atom.resolved = FALSE;
+    search.atom.resolved = false;
     SECURE(search.magic = ND_MAGIC_EX);
 
     for(data = skiplist_find_first(&map->list, &search, &state);
@@ -1082,7 +1082,7 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
       if ( !PL_unify_list(tail, head, tail) ||
 	   !unify_datum(head, data->key) )
       { skiplist_find_destroy(&state);
-	return FALSE;
+	return false;
       }
 
       skiplist_find_destroy(&state);
@@ -1093,7 +1093,7 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
 
     _PL_get_arg(1, spec, a);
     if ( !PL_get_intptr_ex(a, &val) )
-      return FALSE;
+      return false;
 
     if ( name == ATOM_ge )
       min = val, max = MAP_MAX_INT;
@@ -1101,20 +1101,20 @@ rdf_keys_in_literal_map_proteced(atom_map *map, term_t spec, term_t keys)
       max = val, min = MAP_MIN_INT;
 
     if ( !between_keys(map, min, max, head, tail) )
-      return FALSE;
+      return false;
   } else if ( name == ATOM_between && arity == 2 )
   { term_t a = PL_new_term_ref();
     intptr_t min, max;
 
     _PL_get_arg(1, spec, a);
     if ( !PL_get_intptr_ex(a, &min) )
-      return FALSE;
+      return false;
     _PL_get_arg(2, spec, a);
     if ( !PL_get_intptr_ex(a, &max) )
-      return FALSE;
+      return false;
 
     if ( !between_keys(map, min, max, head, tail) )
-      return FALSE;
+      return false;
   } else
   { return PL_type_error("key-specifier", spec);
   }
@@ -1129,7 +1129,7 @@ rdf_keys_in_literal_map(term_t handle, term_t spec, term_t keys)
   foreign_t rc;
 
   if ( !get_atom_map(handle, &map) )
-    return FALSE;
+    return false;
 
   enter_scan(&map->defer);
   rc = rdf_keys_in_literal_map_proteced(map, spec, keys);
@@ -1148,7 +1148,7 @@ rdf_reset_literal_map(term_t handle)
 { atom_map *map;
 
   if ( !get_atom_map(handle, &map) )
-    return FALSE;
+    return false;
 
   LOCK(map);
   skiplist_destroy(&map->list);
@@ -1156,7 +1156,7 @@ rdf_reset_literal_map(term_t handle)
   map->value_count = 0;
   UNLOCK(map);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1171,14 +1171,14 @@ rdf_statistics_literal_map(term_t map, term_t key)
 { atom_map *m;
 
   if ( !get_atom_map(map, &m) )
-    return FALSE;
+    return false;
 
   if ( PL_is_functor(key, FUNCTOR_size2) )
   { term_t a = PL_new_term_ref();
 
     _PL_get_arg(1, key, a);
     if ( !PL_unify_integer(a, m->list.count) )
-      return FALSE;
+      return false;
     _PL_get_arg(2, key, a);
 
     return PL_unify_integer(a, m->value_count);

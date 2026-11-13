@@ -72,7 +72,7 @@ typedef struct atom_info
 { atom_t	handle;
   text		text;
   int		resolved;
-  int		rc;			/* TRUE if text atom */
+  int		rc;			/* true if text atom */
 } atom_info;
 
 

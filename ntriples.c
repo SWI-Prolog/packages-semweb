@@ -93,22 +93,22 @@ static const short* char_type = &char_type0[1];
 
 static inline int
 is_ws(int c)				/* Turtle: (WS|EL) */
-{ return (c < 128 ? (char_type[c] & (WS)) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & (WS)) != 0 : false);
 }
 
 static inline int
 is_eol(int c)
-{ return (c < 128 ? (char_type[c] & EL) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & EL) != 0 : false);
 }
 
 static inline int
 is_lang_char1(int c)
-{ return (c < 128 ? (char_type[c] & (LC|UC)) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & (LC|UC)) != 0 : false);
 }
 
 static inline int
 is_lang_char(int c)
-{ return (c < 128 ? (char_type[c] & (LC|UC|DI)) != 0 : FALSE) || c == '-';
+{ return (c < 128 ? (char_type[c] & (LC|UC|DI)) != 0 : false) || c == '-';
 }
 
 static const signed char hexval0[] =
@@ -166,7 +166,7 @@ syntax_error(IOSTREAM *in, const char *msg)
 
   if ( !PL_unify_term(ex+0, PL_FUNCTOR, FUNCTOR_syntax_error1,
 			      PL_CHARS, msg) )
-    return FALSE;
+    return false;
 
   if ( (pos=in->position) )
   { term_t stream;
@@ -179,7 +179,7 @@ syntax_error(IOSTREAM *in, const char *msg)
 			  PL_INT, (int)pos->lineno,
 			  PL_INT, (int)(pos->linepos-1), /* one too late */
 			  PL_INT64, (int64_t)(pos->charno-1)) )
-      return FALSE;
+      return false;
   }
 
   if ( PL_cons_functor_v(ex, FUNCTOR_error2, ex) )
@@ -189,10 +189,10 @@ syntax_error(IOSTREAM *in, const char *msg)
     { c = Sgetcode(in);
     } while(c != '\n' && c != -1);
 
-    return PL_raise_exception(ex),FALSE;
+    return PL_raise_exception(ex),false;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -231,7 +231,7 @@ growBuffer(string_buffer *b, int c)
       b->end = b->in+FAST_BUF_SIZE;
       *b->in++ = c;
 
-      return TRUE;
+      return true;
     }
   } else
   { size_t sz = b->end - b->buf;
@@ -243,12 +243,12 @@ growBuffer(string_buffer *b, int c)
       b->end = b->in+sz;
       *b->in++ = c;
 
-      return TRUE;
+      return true;
     }
   }
 
   PL_resource_error("memory");
-  return FALSE;
+  return false;
 }
 
 
@@ -258,7 +258,7 @@ initBuf(string_buffer *b)
   b->in  = b->buf;
   b->end = &b->fast[FAST_BUF_SIZE];
 #ifdef STRING_BUF_DEBUG
-  b->discarded = FALSE;
+  b->discarded = false;
 #endif
 }
 
@@ -267,8 +267,8 @@ static inline void
 discardBuf(string_buffer *b)
 {
 #ifdef STRING_BUF_DEBUG
-  assert(b->discarded == FALSE);
-  b->discarded = TRUE;
+  assert(b->discarded == false);
+  b->discarded = true;
 #endif
   if ( b->buf != b->fast )
     free(b->buf);
@@ -279,7 +279,7 @@ static inline int
 addBuf_wchar(string_buffer *b, int c)
 { if ( b->in < b->end )
   { *b->in++ = c;
-    return TRUE;
+    return true;
   }
 
   return growBuffer(b, c);
@@ -357,20 +357,20 @@ skip_eol(IOSTREAM *in, int *cp)
   { int c = *cp;
 
     if ( c == '\n' )
-      return TRUE;
+      return true;
     if ( c == '\r' )
     { if ( Speekcode(in) == '\n' )
 	(void)Sgetcode(in);
-      return TRUE;
+      return true;
     }
     if ( c == EOF )
-      return TRUE;
+      return true;
     if ( c == '#' )
       return skip_comment_line(in, cp);
 
     return syntax_error(in, "end-of-line expected");
   } else
-  { return FALSE;
+  { return false;
   }
 }
 
@@ -435,7 +435,7 @@ get_iri_code(IOSTREAM *in, int *cp)
     default:
     { if ( c > ' ' )
       { *cp = c;
-	return TRUE;
+	return true;
       }
       return syntax_error(in, "Illegal control character in uriref");
     }
@@ -451,7 +451,7 @@ read_uniref(IOSTREAM *in, term_t subject, int *cp)
   for(;;)
   { int rc;
 
-    if ( (rc=get_iri_code(in, &c)) == TRUE )
+    if ( (rc=get_iri_code(in, &c)) == true )
     { switch(c)
       { case '>':
 	{ int rc = PL_unify_wchars(subject, PL_ATOM,
@@ -463,17 +463,17 @@ read_uniref(IOSTREAM *in, term_t subject, int *cp)
 	default:
 	  if ( !addBuf(&buf, c) )
 	  { discardBuf(&buf);
-	    return FALSE;
+	    return false;
 	  }
       }
     } else if ( rc == ESCAPED_CODE )
     { if ( !addBuf(&buf, c) )
       { discardBuf(&buf);
-	return FALSE;
+	return false;
       }
     } else
     { discardBuf(&buf);
-      return FALSE;
+      return false;
     }
   }
 }
@@ -529,7 +529,7 @@ read_lan(IOSTREAM *in, term_t lan, int *cp)
 
   c = Sgetcode(in);
   if ( !skip_ws(in, &c) )
-    return FALSE;
+    return false;
   if ( !is_lang_char1(c) )
     return syntax_error(in, "language tag must start with a-zA-Z");
 
@@ -656,7 +656,7 @@ get_string_code(IOSTREAM *in, int *cp)
     }
     default:
       *cp = c;
-      return TRUE;
+      return true;
   }
 }
 
@@ -670,14 +670,14 @@ read_literal(IOSTREAM *in, term_t literal, int *cp)
   for(;;)
   { int rc;
 
-    if ( (rc=get_string_code(in, &c)) == TRUE )
+    if ( (rc=get_string_code(in, &c)) == true )
     { switch(c)
       { case '"':
 	{ c = Sgetcode(in);
 
 	  if ( !skip_ws(in, &c) )
 	  { discardBuf(&buf);
-	    return FALSE;
+	    return false;
 	  }
 
 	  switch(c)
@@ -694,7 +694,7 @@ read_literal(IOSTREAM *in, term_t literal, int *cp)
 		return rc;
 	      } else
 	      { discardBuf(&buf);
-		return FALSE;
+		return false;
 	      }
 	    }
 	    case '^':
@@ -706,7 +706,7 @@ read_literal(IOSTREAM *in, term_t literal, int *cp)
 		c = Sgetcode(in);
 		if ( !skip_ws(in, &c) )
 		{ discardBuf(&buf);
-		  return FALSE;
+		  return false;
 		}
 		if ( c == '<' )
 		{ if ( read_uniref(in, av+0, cp) )
@@ -719,7 +719,7 @@ read_literal(IOSTREAM *in, term_t literal, int *cp)
 		    return rc;
 		  } else
 		  { discardBuf(&buf);
-		    return FALSE;
+		    return false;
 		  }
 		} else
 		{ discardBuf(&buf);
@@ -753,17 +753,17 @@ read_literal(IOSTREAM *in, term_t literal, int *cp)
 	default:
 	  if ( !addBuf(&buf, c) )
 	  { discardBuf(&buf);
-	    return FALSE;
+	    return false;
 	  }
       }
     } else if ( rc == ESCAPED_CODE )
     { if ( !addBuf(&buf, c) )
       { discardBuf(&buf);
-	return FALSE;
+	return false;
       }
     } else
     { discardBuf(&buf);
-      return FALSE;
+      return false;
     }
   }
 }
@@ -793,7 +793,7 @@ check_full_stop(IOSTREAM *in, int *cp)
   if ( c == '.' )
   { *cp = Sgetcode(in);
 
-    return TRUE;
+    return true;
   }
 
   return syntax_error(in, "fullstop (.) expected");
@@ -807,7 +807,7 @@ read_ntuple(term_t from, term_t triple, int arity)
   int c;
 
   if ( !PL_get_stream(from, &in, SIO_INPUT) )
-    return FALSE;
+    return false;
 
   c=Sgetcode(in);
 next:
@@ -824,7 +824,7 @@ next:
       { c=Sgetcode(in);
 	goto next;
       } else
-	return FALSE;
+	return false;
     } else
     { term_t av = PL_new_term_refs(5);	/* room for quad */
 

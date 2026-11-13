@@ -413,31 +413,31 @@ alive_lifespan(query *q, lifespan *lifespan)
        q->rd_gen <  lifespan->died )
   { if ( is_wr_transaction_gen(q, lifespan->died) &&
 	 q->tr_gen >= lifespan->died )
-      return FALSE;
+      return false;
 
-    return TRUE;
+    return true;
   } else				/* created/died in transaction */
   { if ( is_wr_transaction_gen(q, lifespan->born) )
     { if ( q->tr_gen >= lifespan->born &&
 	   q->tr_gen <  lifespan->died )
-	return TRUE;
+	return true;
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
 int
 born_lifespan(query *q, lifespan *lifespan)
 { if ( q->rd_gen >= lifespan->born )
-    return TRUE;
+    return true;
 
   if ( is_wr_transaction_gen(q, lifespan->born) &&
        q->tr_gen >= lifespan->born )
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 
@@ -535,12 +535,12 @@ add_triples(query *q, triple **triples, size_t count)
 	broadcast_id id = t->loaded ? EV_ASSERT_LOAD : EV_ASSERT;
 
 	if ( !rdf_broadcast(id, t, NULL) )
-	  return FALSE;
+	  return false;
       }
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -562,7 +562,7 @@ del_triples(query *q, triple **triples, size_t count)
   triple **tp;
 
   if ( count == 0 )
-    return TRUE;
+    return true;
   else
     rdf_create_gc_thread(db);
 
@@ -591,11 +591,11 @@ del_triples(query *q, triple **triples, size_t count)
     { triple *t = deref_triple(db, *tp);
 
       if ( !rdf_broadcast(EV_RETRACT, t, NULL) )
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -615,7 +615,7 @@ update_triples(query *q,
   size_t updated = 0;
 
   if ( count == 0 )
-    return TRUE;
+    return true;
   else
     rdf_create_gc_thread(db);
 
@@ -667,7 +667,7 @@ update_triples(query *q,
       { postlink_triple(db, *tn, q);
 
 	if ( !rdf_broadcast(EV_UPDATE, *to, *tn) )
-	  return FALSE;
+	  return false;
       }
     }
   } else
@@ -679,7 +679,7 @@ update_triples(query *q,
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -806,7 +806,7 @@ commit_transaction(query *q)
 
 	if ( t->lifespan.died == gen )
 	{ if ( !rdf_broadcast(EV_RETRACT, t, NULL) )
-	    return FALSE;
+	    return false;
 	}
       }
     }
@@ -821,7 +821,7 @@ commit_transaction(query *q)
 	{ broadcast_id id = t->loaded ? EV_ASSERT_LOAD : EV_ASSERT;
 
 	  if ( !rdf_broadcast(id, t, NULL) )
-	    return FALSE;
+	    return false;
 	}
       }
     }
@@ -836,7 +836,7 @@ commit_transaction(query *q)
 	if ( to->lifespan.died == gen &&
 	     tn->lifespan.born == gen )
 	{ if ( !rdf_broadcast(EV_UPDATE, to, tn) )
-	    return FALSE;
+	    return false;
 	}
       }
     }
@@ -844,7 +844,7 @@ commit_transaction(query *q)
 
   close_transaction(q);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -907,5 +907,5 @@ discard_transaction(query *q)
 
   close_transaction(q);
 
-  return TRUE;
+  return true;
 }

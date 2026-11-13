@@ -51,9 +51,9 @@ rdf_debuglevel()
 foreign_t
 rdf_debug(term_t level)
 { if ( !PL_get_integer(level, &dbg_level) )
-    return FALSE;
+    return false;
 
-  return TRUE;
+  return true;
 }
 
 #endif

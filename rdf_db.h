@@ -484,7 +484,7 @@ typedef struct rdf_db
   query_admin	queries;		/* Active query administration */
 
   size_t	duplicates;		/* #duplicate triples */
-  int		maintain_duplicates;	/* If TRUE, updated duplicates */
+  int		maintain_duplicates;	/* If true, updated duplicates */
   int		duplicates_up_to_date;	/* Duplicate status is up-to-date */
   size_t	duplicate_admin_threshold;	/* Maintain above this */
 

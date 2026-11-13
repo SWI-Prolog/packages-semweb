@@ -218,9 +218,9 @@ static inline int
 overlap_lifespan(lifespan *l1, lifespan *l2)
 { if ( l1->died < l2->born ||		/* l1 entirely before l2 */
        l2->died < l1->born )		/* l2 entirely before l1 */
-    return FALSE;
+    return false;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -257,9 +257,9 @@ static inline int
 is_wr_transaction_gen(query *q, gen_t gen)
 { if ( gen >= q->stack->tr_gen_base &&
        gen <= q->stack->tr_gen_max )
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 #endif /*RDF_QUERY_H_INCLUDED*/

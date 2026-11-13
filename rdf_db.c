@@ -522,7 +522,7 @@ add_list(rdf_db *db, list *list, void *value)
 
   for(c=list->head; c; c=c->next)
   { if ( c->value == value )
-      return FALSE;			/* already a member */
+      return false;			/* already a member */
   }
 
   c = rdf_malloc(db, sizeof(*c));
@@ -536,7 +536,7 @@ add_list(rdf_db *db, list *list, void *value)
 
   list->tail = c;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -556,11 +556,11 @@ del_list(rdf_db *db, list *list, void *value)
 
       rdf_free(db, c, sizeof(*c));
 
-      return TRUE;
+      return true;
     }
   }
 
-  return FALSE;				/* not a member */
+  return false;				/* not a member */
 }
 
 
@@ -733,11 +733,11 @@ for_atomset(atomset *as,
 
     for(c=as->entries[key]; c; c=c->next)
     { if ( !(*func)(c->atom, closure) )
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1106,7 +1106,7 @@ init_triple_array(rdf_db *db)
   a->freelist = slice->fnext;		/* simply ignore the first for id>0 */
   a->size     = TRIPLE_ARRAY_PREINIT;
 
-  return TRUE;
+  return true;
 }
 
 static void
@@ -1374,7 +1374,7 @@ init_pred_table(rdf_db *db)
   db->predicates.bucket_count_epoch = count;
   db->predicates.count              = 0;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1390,7 +1390,7 @@ resize_pred_table(rdf_db *db)
   DEBUG(1, Sdprintf("Resized predicate table to %ld\n",
 		    (long)db->predicates.bucket_count));
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1771,9 +1771,9 @@ merge_clouds(rdf_db *db, predicate_cloud *c1, predicate_cloud *c2, query *q)
   { size_t tc1, tc2;
 
     if ( (tc1=triples_in_predicate_cloud(c1)) == 0 )
-    { cloud = append_clouds(db, c2, c1, TRUE);
+    { cloud = append_clouds(db, c2, c1, true);
     } else if ( (tc2=triples_in_predicate_cloud(c2)) == 0 )
-    { cloud = append_clouds(db, c1, c2, TRUE);
+    { cloud = append_clouds(db, c1, c2, true);
     } else
     { predicate_cloud *reindex;
 
@@ -1785,7 +1785,7 @@ merge_clouds(rdf_db *db, predicate_cloud *c1, predicate_cloud *c2, query *q)
 	reindex = c1;
       }
 
-      cloud = append_clouds(db, cloud, reindex, FALSE);
+      cloud = append_clouds(db, cloud, reindex, false);
     }
   } else
   { cloud = c1;
@@ -1811,7 +1811,7 @@ addSubPropertyOf(rdf_db *db, triple *t, query *q)
   DEBUG(3, Sdprintf("addSubPropertyOf(%s, %s)\n",
 		    pname(sub), pname(super)));
 
-  invalidate_is_leaf(super, q, TRUE);
+  invalidate_is_leaf(super, q, true);
 
   if ( add_list(db, &sub->subPropertyOf, super) )
   { add_list(db, &super->siblings, sub);
@@ -1845,7 +1845,7 @@ delSubPropertyOf(rdf_db *db, triple *t, query *q)
   DEBUG(3, Sdprintf("delSubPropertyOf(%s, %s)\n",
 		    pname(sub), pname(super)));
 
-  invalidate_is_leaf(super, q, FALSE);
+  invalidate_is_leaf(super, q, false);
 
   if ( del_list(db, &sub->subPropertyOf, super) )
   { del_list(db, &super->siblings, sub);
@@ -2181,7 +2181,7 @@ isSubPropertyOf(rdf_db *db, predicate *sub, predicate *p, query *q)
       assert(0);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2220,13 +2220,13 @@ is_leaf_predicate(rdf_db *db, predicate *p, query *q)
 
       if ( (t2=matching_object_triple_until(db, t, &pattern, q, 0,
 					    &data->lifespan)) )
-      { data->is_leaf = FALSE;
+      { data->is_leaf = false;
 	break;
       } else
-	data->is_leaf = TRUE;
+	data->is_leaf = true;
     }
   } else				/* rdfs:subPropertyOf doesn't exist */
-  { data->is_leaf = TRUE;		/* so all preds are leafs  */
+  { data->is_leaf = true;		/* so all preds are leafs  */
   }
 
   simpleMutexLock(&db->locks.misc);
@@ -2386,11 +2386,11 @@ rdf_print_predicate_cloud(term_t t, term_t all)
 
   if ( !get_existing_predicate(db, t, &p) ||
        !PL_get_bool_ex(all, &print_all) )
-    return FALSE;			/* error or no predicate */
+    return false;			/* error or no predicate */
 
   print_reachability_cloud(db, p, print_all);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -2417,20 +2417,20 @@ update_predicate_counts(rdf_db *db, predicate *p, int which, query *q)
       changed = p->distinct_updated[DISTINCT_DIRECT] - p->triple_count;
 
     if ( changed < p->distinct_updated[DISTINCT_DIRECT] )
-      return TRUE;
+      return true;
 
     if ( p->triple_count == 0 )
     { p->distinct_count[which]    = 0;
       p->distinct_subjects[which] = 0;
       p->distinct_objects[which]  = 0;
 
-      return TRUE;
+      return true;
     }
   } else
   { size_t changed = db->queries.generation - p->distinct_updated[DISTINCT_SUB];
 
     if ( changed < p->distinct_count[DISTINCT_SUB] )
-      return TRUE;
+      return true;
   }
 
   { atomset subject_set;
@@ -2477,7 +2477,7 @@ update_predicate_counts(rdf_db *db, predicate *p, int which, query *q)
 		      p->distinct_objects[which]));
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -2501,7 +2501,7 @@ invalidate_distinct_counts(rdf_db *db)
 static double
 subject_branch_factor(rdf_db *db, predicate *p, query *q, int which)
 { if ( !update_predicate_counts(db, p, which, q) )
-    return FALSE;
+    return false;
 
   if ( p->distinct_subjects[which] == 0 )
     return 0.0;				/* 0 --> 0 */
@@ -2514,7 +2514,7 @@ subject_branch_factor(rdf_db *db, predicate *p, query *q, int which)
 static double
 object_branch_factor(rdf_db *db, predicate *p, query *q, int which)
 { if ( !update_predicate_counts(db, p, which, q) )
-    return FALSE;
+    return false;
 
   if ( p->distinct_objects[which] == 0 )
     return 0.0;				/* 0 --> 0 */
@@ -2548,7 +2548,7 @@ init_graph_table(rdf_db *db)
   db->graphs.count              = 0;
   db->graphs.erased             = 0;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -2564,7 +2564,7 @@ resize_graph_table(rdf_db *db)
   DEBUG(1, Sdprintf("Resized graph table to %ld\n",
 		    (long)db->graphs.bucket_count));
 
-  return TRUE;
+  return true;
 }
 
 
@@ -2637,8 +2637,8 @@ lookup_graph(rdf_db *db, atom_t name)
   { if ( g->erased )
     { memset(g->digest,            0, sizeof(g->digest));
       memset(g->unmodified_digest, 0, sizeof(g->unmodified_digest));
-      g->md5    = TRUE;
-      g->erased = FALSE;
+      g->md5    = true;
+      g->erased = false;
       db->graphs.erased--;
     }
 
@@ -2649,7 +2649,7 @@ lookup_graph(rdf_db *db, atom_t name)
   g = rdf_malloc(db, sizeof(*g));
   memset(g, 0, sizeof(*g));
   g->name = name;
-  g->md5 = TRUE;
+  g->md5 = true;
   PL_register_atom(name);
   if ( db->graphs.count > db->graphs.bucket_count )
     resize_graph_table(db);
@@ -2831,17 +2831,17 @@ rdf_graph(term_t name, term_t triple_count, control_t h)
 	if ( (g=existing_graph(db, a)) && !(g->erased && g->triple_count == 0) )
 	  return PL_unify_int64(triple_count, g->triple_count);
       }
-      return FALSE;
+      return false;
     case PL_REDO:
       eg = PL_foreign_context_address(h);
       goto next;
     case PL_PRUNED:
       eg = PL_foreign_context_address(h);
       rdf_free(db, eg, sizeof(*eg));
-      return TRUE;
+      return true;
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 
 next:
@@ -2849,14 +2849,14 @@ next:
        !PL_unify_atom(name, eg->g->name) ||
        !PL_unify_int64(triple_count, eg->g->triple_count) )
   { rdf_free(db, eg, sizeof(*eg));
-    return FALSE;
+    return false;
   }
 
   if ( advance_graph_enum(db, eg) )
   { PL_retry_address(eg);
   } else
   { rdf_free(db, eg, sizeof(*eg));
-    return TRUE;
+    return true;
   }
 }
 
@@ -2867,7 +2867,7 @@ rdf_graph_source(term_t graph_name, term_t source, term_t modified)
   rdf_db *db = rdf_current_db();
 
   if ( !get_atom_or_var_ex(graph_name, &gn) )
-    return FALSE;
+    return false;
 
   if ( gn )
   { graph *s;
@@ -2897,14 +2897,14 @@ rdf_graph_source(term_t graph_name, term_t source, term_t modified)
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
 static foreign_t
 rdf_set_graph_source(term_t graph_name, term_t source, term_t modified)
 { atom_t gn, src;
-  int rc = FALSE;
+  int rc = false;
   rdf_db *db = rdf_current_db();
   graph *s;
   double mtime;
@@ -2912,7 +2912,7 @@ rdf_set_graph_source(term_t graph_name, term_t source, term_t modified)
   if ( !PL_get_atom_ex(graph_name, &gn) ||
        !PL_get_atom_ex(source, &src) ||
        !PL_get_float_ex(modified, &mtime) )
-    return FALSE;
+    return false;
 
   if ( (s = lookup_graph(db, gn)) )
   { LOCK_MISC(db);
@@ -2924,7 +2924,7 @@ rdf_set_graph_source(term_t graph_name, term_t source, term_t modified)
     }
     s->modified = mtime;
     UNLOCK_MISC(db);
-    rc = TRUE;
+    rc = true;
   }
 
   return rc;
@@ -2938,17 +2938,17 @@ rdf_create_graph(term_t graph_name)
   graph *g;
 
   if ( !PL_get_atom_ex(graph_name, &gn) )
-    return FALSE;
+    return false;
 
   if ( (g = existing_graph(db, gn)) && !g->erased )
-    return TRUE;				/* already exists */
+    return true;				/* already exists */
   if ( (g = lookup_graph(db, gn)) )
   { rdf_broadcast(EV_CREATE_GRAPH, g, NULL);
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2979,23 +2979,23 @@ rdf_destroy_graph(term_t graph_name)
   graph *g;
 
   if ( !PL_get_atom_ex(graph_name, &gn) )
-    return FALSE;
+    return false;
 
   if ( (g = existing_graph(db, gn)) )
   { LOCK_MISC(db);
-    g->md5 = FALSE;
+    g->md5 = false;
     memset(g->digest,            0, sizeof(g->digest));
     memset(g->unmodified_digest, 0, sizeof(g->unmodified_digest));
     clean_atom(&g->source);
     g->modified = 0.0;
-    g->erased = TRUE;
+    g->erased = true;
     db->graphs.erased++;
     if ( db->last_graph == g )
       db->last_graph = NULL;
     UNLOCK_MISC(db);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -3014,7 +3014,7 @@ rdf_graph_modified_(term_t graph_name, term_t ismodified, term_t hash)
   int rc;
 
   if ( !PL_get_atom_ex(graph_name, &gn) )
-    return FALSE;
+    return false;
 
   if ( (g = lookup_graph(db, gn)) )
   { int ismod = (memcmp(g->digest, g->unmodified_digest, 16) != 0);
@@ -3023,7 +3023,7 @@ rdf_graph_modified_(term_t graph_name, term_t ismodified, term_t hash)
 	   md5_unify_digest(hash, g->unmodified_digest)
 	 );
   } else
-    rc = FALSE;
+    rc = false;
 
   return rc;
 }
@@ -3033,10 +3033,10 @@ static int
 clear_modified(graph *g)
 { if ( g->md5 )
   { memcpy(g->unmodified_digest, g->digest, 16);
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3047,12 +3047,12 @@ rdf_graph_clear_modified_(term_t graph_name)
   graph *g;
 
   if ( !PL_get_atom_ex(graph_name, &gn) )
-    return FALSE;
+    return false;
 
   if ( (g = lookup_graph(db, gn)) )
     return clear_modified(g);
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3072,7 +3072,7 @@ prepare_literal_ex(literal_ex *lex)
 
   if ( lex->literal->objtype == OBJ_STRING )
   { lex->atom.handle = lex->literal->value.string;
-    lex->atom.resolved = FALSE;
+    lex->atom.resolved = false;
   }
 }
 
@@ -3093,7 +3093,7 @@ the literal. We cannot dispose of  these   immediately  as they might be
 needed by an ongoing  scan  of   the  literal  skiplist  for comparison.
 Therefore, we use deferred_finalize() and dispose of the triple later.
 
-Return TRUE if the triple value  could   be  distroyed  and FALSE if the
+Return true if the triple value  could   be  distroyed  and false if the
 destruction   has   been   deferred.   That     will   eventually   call
 finalize_literal_ptr(), which calls free_literal_value()  again, but now
 as not shared literal so it can do its work unconditionally.
@@ -3116,7 +3116,7 @@ unlink_literal(rdf_db *db, literal *lit)
   { literal_ex lex;
     literal **data;
 
-    lit->shared = FALSE;
+    lit->shared = false;
     DEBUG(2,
 	  Sdprintf("Delete %p from literal table: ", lit);
 	  print_literal(lit);
@@ -3163,7 +3163,7 @@ fails.
 
 static int
 free_literal(rdf_db *db, literal *lit)
-{ int rc = TRUE;
+{ int rc = true;
 
   if ( lit->shared )
   { simpleMutexLock(&db->locks.literal);
@@ -3205,7 +3205,7 @@ static void
 alloc_literal_triple(rdf_db *db, triple *t)
 { if ( !t->object_is_literal )
   { t->object.literal = new_literal(db);
-    t->object_is_literal = TRUE;
+    t->object_is_literal = true;
   }
 }
 
@@ -3213,7 +3213,7 @@ alloc_literal_triple(rdf_db *db, triple *t)
 static void
 lock_atoms_literal(literal *lit)
 { if ( !lit->atoms_locked )
-  { lit->atoms_locked = TRUE;
+  { lit->atoms_locked = true;
 
     switch(lit->objtype)
     { case OBJ_STRING:
@@ -3229,7 +3229,7 @@ lock_atoms_literal(literal *lit)
 static void
 unlock_atoms_literal(literal *lit)
 { if ( lit->atoms_locked )
-  { lit->atoms_locked = FALSE;
+  { lit->atoms_locked = false;
 
     switch(lit->objtype)
     { case OBJ_STRING:
@@ -3297,13 +3297,13 @@ is_numerical_string(const literal *lit)
 static int
 same_type(atom_id id1, atom_id id2)
 { if ( id1 == id2 )
-    return TRUE;
+    return true;
   if ( id2 == 0 && ID_ATOM(id1) == ATOM_XSDString )
-    return TRUE;
+    return true;
   if ( id1 == 0 && ID_ATOM(id2) == ATOM_XSDString )
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3387,7 +3387,7 @@ compare_literals(literal_ex *lex, literal *l2)
 }
 
 #ifdef SL_CHECK
-static int sl_checking = FALSE;
+static int sl_checking = false;
 #endif
 
 static int
@@ -3416,12 +3416,12 @@ sl_compare_literals(void *p1, void *p2, void *cd)
 #ifdef SL_CHECK
 static int
 sl_check(rdf_db *db, int print)
-{ int rc = TRUE;
+{ int rc = true;
 
-  DEBUG(2, { assert(sl_checking == FALSE);
-	     sl_checking = TRUE;
+  DEBUG(2, { assert(sl_checking == false);
+	     sl_checking = true;
 	     rc = skiplist_check(&db->literals, print);
-	     sl_checking = FALSE;
+	     sl_checking = false;
 	   });
 
   return rc;
@@ -3452,7 +3452,7 @@ init_literal_table(rdf_db *db)
 		sl_rdf_malloc,		/* Allocate */
 		NULL);			/* Destroy */
 
-  return TRUE;
+  return true;
 }
 
 
@@ -3498,12 +3498,12 @@ share_literal(rdf_db *db, literal *from)
   }
 
   simpleMutexLock(&db->locks.literal);
-  sl_check(db, FALSE);
+  sl_check(db, false);
   data = skiplist_insert(&db->literals, &lex, &is_new);
-  sl_check(db, FALSE);
+  sl_check(db, false);
   if ( is_new )
   { new = new*0.99f+1.0f;
-    from->shared = TRUE;
+    from->shared = true;
     shared = from;
     assert(from->references==1);
     assert(from->atoms_locked==1);
@@ -3601,7 +3601,7 @@ init_triple_hash(rdf_db *db, int index, size_t count)
 
   h->bucket_preinit = h->bucket_count_epoch = h->bucket_count = count;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -3630,7 +3630,7 @@ size_triple_hash(rdf_db *db, int index, size_t size)
   }
   simpleMutexUnlock(&db->queries.write.lock);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -3651,7 +3651,7 @@ reset_triple_hash(rdf_db *db, triple_hash *hash)
       break;
   }
   hash->bucket_count = hash->bucket_count_epoch = hash->bucket_preinit;
-  hash->created = FALSE;
+  hash->created = false;
 }
 
 
@@ -3816,7 +3816,7 @@ consider_triple_rehash(rdf_db *db, size_t extra)
     { int resize = 0;
       size_t sizenow = db->hash[i].bucket_count;
 
-      if ( db->hash[i].user_size || db->hash[i].created == FALSE )
+      if ( db->hash[i].user_size || db->hash[i].created == false )
 	continue;			/* user set size */
 
       switch(col_index[i])
@@ -3942,11 +3942,11 @@ init_tables(rdf_db *db)
   by_none->blocks[0] = &db->by_none;
   by_none->bucket_count_epoch = 1;
   by_none->bucket_count = 1;
-  by_none->created = TRUE;
+  by_none->created = true;
 
   for(ic=BY_S; ic<INDEX_TABLES; ic++)
   { if ( !init_triple_hash(db, ic, INITIAL_TABLE_SIZE) )
-      return FALSE;
+      return false;
   }
 
   return (init_resource_db(db, &db->resources) &&
@@ -3987,7 +3987,7 @@ reindex_triple(rdf_db *db, triple *t)
 { triple *t2 = alloc_triple();
 
   *t2 = *t;
-  t2->has_reindex_prev = TRUE;
+  t2->has_reindex_prev = true;
   memset(&t2->tp, 0, sizeof(t2->tp));
   register_triple(db, t2);
   simpleMutexLock(&db->queries.write.lock);
@@ -4002,7 +4002,7 @@ reindex_triple(rdf_db *db, triple *t)
     assert(t2->object.literal->references != 0);
     simpleMutexUnlock(&db->locks.literal);
   }
-  t->atoms_locked = FALSE;			/* same for unlock_atoms() */
+  t->atoms_locked = false;			/* same for unlock_atoms() */
   simpleMutexUnlock(&db->queries.write.lock);
 }
 
@@ -4013,8 +4013,8 @@ optimizable_triple_hash(rdf_db *db, int icol)
   int opt = 0;
   size_t epoch;
 
-  if ( hash->created == FALSE )
-    return FALSE;
+  if ( hash->created == false )
+    return false;
 
   for ( epoch=hash->bucket_count_epoch; epoch < hash->bucket_count; epoch*=2 )
     opt++;
@@ -4137,7 +4137,7 @@ links (below).
 static inline int
 is_garbage_triple(triple *t, gen_t old_query_gen, gen_t old_reindex_gen)
 { if ( t->has_reindex_prev )
-    return FALSE;
+    return false;
 
   if ( t->reindexed )				/* Safe: reindex_triple() */
     return t->lifespan.died < old_reindex_gen;	/* is also part of GC */
@@ -4180,12 +4180,12 @@ gc_hash_chain(rdf_db *db, size_t bucket_no, int icol,
 	{ triple *t2 = fetch_triple(db, t->reindexed);
 
 	  db->gc.reclaimed_reindexed++;
-	  t2->has_reindex_prev = FALSE;
+	  t2->has_reindex_prev = false;
 	} else
 	  db->gc.reclaimed_triples++;
 
 	simpleMutexUnlock(&db->queries.write.lock);
-	free_triple(db, t, TRUE);
+	free_triple(db, t, true);
       } else
       { simpleMutexUnlock(&db->queries.write.lock);
       }
@@ -4262,7 +4262,7 @@ gc_set_busy(rdf_db *db)
 
   simpleMutexLock(&db->locks.misc);
   if ( !(busy = db->gc.busy) )
-    db->gc.busy = TRUE;
+    db->gc.busy = true;
   simpleMutexUnlock(&db->locks.misc);
 
   return !busy;
@@ -4272,7 +4272,7 @@ gc_set_busy(rdf_db *db)
 static void
 gc_clear_busy(rdf_db *db)
 { simpleMutexLock(&db->locks.misc);
-  db->gc.busy = FALSE;
+  db->gc.busy = false;
   simpleMutexUnlock(&db->locks.misc);
 }
 
@@ -4283,7 +4283,7 @@ gc_db(rdf_db *db, gen_t gen, gen_t reindex_gen)
   int rc;
 
   if ( !gc_set_busy(db) )
-    return FALSE;
+    return false;
   simpleMutexLock(&db->locks.gc);
   DEBUG(10, Sdprintf("RDF GC; gen = %s\n", gen_name(gen, buf)));
   if ( optimize_triple_hashes(db, gen) >= 0 &&
@@ -4293,9 +4293,9 @@ gc_db(rdf_db *db, gen_t gen, gen_t reindex_gen)
   { db->gc.count++;
     db->gc.last_gen = gen;
     db->gc.last_reindex_gen = reindex_gen;
-    rc = TRUE;
+    rc = true;
   } else
-    rc = FALSE;
+    rc = false;
   gc_clear_busy(db);
   simpleMutexUnlock(&db->locks.gc);
 
@@ -4313,7 +4313,7 @@ suspend_gc(rdf_db *db)
   simpleMutexLock(&db->locks.gc);
   DEBUG(2, if ( was_busy )
 	     Sdprintf("Reset: GC finished\n"));
-  db->gc.busy		     = TRUE;
+  db->gc.busy		     = true;
   db->gc.count		     = 0;
   db->gc.time		     = 0.0;
   db->gc.reclaimed_triples   = 0;
@@ -4321,9 +4321,9 @@ suspend_gc(rdf_db *db)
   db->reindexed		     = 0;
   db->gc.uncollectable	     = 0;
   db->gc.last_gen	     = 0;
-  db->gc.busy		     = FALSE;
+  db->gc.busy		     = false;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -4367,10 +4367,10 @@ rdf_add_gc_time(term_t time)
   { rdf_db *db = rdf_current_db();
 
     db->gc.time += t;
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 /** rdf_gc_info(-Info) is det.
@@ -4425,18 +4425,18 @@ rdf_gc_info(term_t info)
 int
 rdf_create_gc_thread(rdf_db *db)
 { if ( db->gc.thread_started )
-    return TRUE;
+    return true;
 
   simpleMutexLock(&db->locks.misc);
   if ( !db->gc.thread_started )
-  { db->gc.thread_started = TRUE;
+  { db->gc.thread_started = true;
 
     PL_call_predicate(NULL, PL_Q_NORMAL,
 		      PL_predicate("rdf_create_gc_thread", 0, "rdf_db"), 0);
   }
   simpleMutexUnlock(&db->locks.misc);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -4482,7 +4482,7 @@ rdf_current_db(void)
 static triple *
 new_triple(rdf_db *db)
 { triple *t = alloc_triple();
-  t->allocated = TRUE;
+  t->allocated = true;
 
   return t;
 }
@@ -4491,7 +4491,7 @@ new_triple(rdf_db *db)
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 free_triple() is called in  two  scenarios.   One  is  from  the garbage
 collector after a triple is deleted from   all hash chains. In this case
-the linger argument is TRUE and  the   next-pointers  of the triples are
+the linger argument is true and  the   next-pointers  of the triples are
 still in place because search may be   scanning  the triple. See alloc.c
 for details on the triple memory management. The second case is deletion
 of temporary triples, something that may   happen  from many threads. In
@@ -4506,7 +4506,7 @@ free_unallocated_triple(rdf_db *db, triple *t)
   unlock_atoms(db, t);
   if ( t->object_is_literal && t->object.literal )
   { free_literal(db, t->object.literal);
-    t->object_is_literal = FALSE;
+    t->object_is_literal = false;
   }
 }
 
@@ -4594,7 +4594,7 @@ static size_t
 triple_hash_key(triple *t, int which)
 { size_t v = 0;
 
-  assert(t->resolve_pred == FALSE);
+  assert(t->resolve_pred == false);
 
   if ( which&BY_S ) v ^= subject_hash(t);
   if ( which&BY_P ) v ^= predicate_hash(t->predicate.r);
@@ -4688,7 +4688,7 @@ create_triple_hashes(rdf_db *db, int count, int *ic)
 
       for(i=0; i<mx; i++)
       { triple_hash *hash = hashes[i];
-	hash->created = TRUE;
+	hash->created = true;
       }
     }
     simpleMutexUnlock(&db->queries.write.lock);
@@ -4731,20 +4731,20 @@ prelink_triple(rdf_db *db, triple *t, query *q)
 { register_triple(db, t);
   if ( t->resolve_pred )
   { t->predicate.r = lookup_predicate(db, t->predicate.u);
-    t->resolve_pred = FALSE;
+    t->resolve_pred = false;
   }
   if ( t->object_is_literal )
     t->object.literal = share_literal(db, t->object.literal);
   if ( db->maintain_duplicates )
     mark_duplicate(db, t, q);
 
-  return TRUE;
+  return true;
 }
 
 
 /* MT: Caller must be hold db->queries.write.lock
 
-   Return: FALSE if nothing changed; TRUE if the database has changed
+   Return: false if nothing changed; true if the database has changed
    TBD: Not all of this requires locking.  Most should be moved out of
    the lock:
 
@@ -4756,7 +4756,7 @@ prelink_triple(rdf_db *db, triple *t, query *q)
 void
 add_triple_consequences(rdf_db *db, triple *t, query *q)
 { if ( t->predicate.r->name == ATOM_subPropertyOf &&
-       t->object_is_literal == FALSE )
+       t->object_is_literal == false )
   { addSubPropertyOf(db, t, q);
   }
 }
@@ -4773,7 +4773,7 @@ link_triple(rdf_db *db, triple *t, query *q)
   add_triple_consequences(db, t, q);
   db->created++;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -4782,7 +4782,7 @@ postlink_triple(rdf_db *db, triple *t, query *q)
 { register_predicate(db, t);
   register_graph(db, t);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -4795,7 +4795,7 @@ MT: Caller must be hold db->queries.write.lock
 void
 del_triple_consequences(rdf_db *db, triple *t, query *q)
 { if ( t->predicate.r->name == ATOM_subPropertyOf &&
-       t->object_is_literal == FALSE )
+       t->object_is_literal == false )
     delSubPropertyOf(db, t, q);
 }
 
@@ -4808,7 +4808,7 @@ erase_triple(rdf_db *db, triple *t, query *q)
   simpleMutexLock(&db->locks.erase);
   if ( !t->erased )
   { db->erased++;			/* incr. must be before setting erased */
-    t->erased = TRUE;			/* to make sure #garbage >= 0 */
+    t->erased = true;			/* to make sure #garbage >= 0 */
     simpleMutexUnlock(&db->locks.erase);
 
     unregister_graph(db, t);		/* Updates count and MD5 */
@@ -4851,9 +4851,9 @@ match_literals(int how, literal *p, literal *e, literal *v)
 	prepare_literal_ex(&lex);
 
 	if ( compare_literals(&lex, v) >= 0 )
-	  return TRUE;
+	  return true;
       }
-      return FALSE;
+      return false;
     default:
       return match_atoms(how, p->value.string, v->value.string);
   }
@@ -4866,9 +4866,9 @@ match_numerical(int how, literal *p, literal *e, literal *v)
   literal_ex lex;
 
   if ( !(nv=is_numerical_string(v)) )
-    return FALSE;
+    return false;
   if ( !p->value.string )		/* literal(eq(type(<numeric>,_)),_) */
-    return TRUE;
+    return true;
 
   np = is_numerical_string(p);
   assert(np);
@@ -4891,9 +4891,9 @@ match_numerical(int how, literal *p, literal *e, literal *v)
 	prepare_literal_ex(&lex);
 
 	if ( cmp_xsd_info(np, &lex.atom, nv, v->value.string) >= 0 )
-	  return TRUE;
+	  return true;
       }
-      return FALSE;
+      return false;
     case STR_MATCH_EQ:
     default:
       return cmp_xsd_info(np, &lex.atom, nv, v->value.string) == 0;
@@ -4909,23 +4909,23 @@ match_object(triple *t, triple *p, unsigned flags)
       literal *tlit = t->object.literal;
 
       if ( !plit->objtype && !plit->qualifier )
-	return TRUE;
+	return true;
 
       if ( plit->objtype && plit->objtype != tlit->objtype )
-	return FALSE;
+	return false;
 
       switch( plit->objtype )
       { case 0:
 	  if ( plit->type_or_lang == ATOM_ID(ATOM_xsdString) &&
 	       tlit->qualifier == Q_NONE )
-	    return TRUE;
+	    return true;
 	  if ( plit->qualifier &&
 	       tlit->qualifier != plit->qualifier )
-	    return FALSE;
+	    return false;
 	  if ( plit->type_or_lang &&
 	       tlit->type_or_lang != plit->type_or_lang )
-	    return FALSE;
-	  return TRUE;
+	    return false;
+	  return true;
 	case OBJ_STRING:
 	  /* numeric match */
 	  if ( (flags&MATCH_NUMERIC) )
@@ -4936,15 +4936,15 @@ match_object(triple *t, triple *p, unsigned flags)
 	  { if ( (flags & MATCH_QUAL) ||
 		 p->match == STR_MATCH_PLAIN )
 	    { if ( tlit->qualifier != plit->qualifier )
-		return FALSE;
+		return false;
 	    } else
 	    { if ( plit->qualifier && tlit->qualifier &&
 		   tlit->qualifier != plit->qualifier )
-		return FALSE;
+		return false;
 	    }
 	    if ( plit->type_or_lang &&
 		 tlit->type_or_lang != plit->type_or_lang )
-	      return FALSE;
+	      return false;
 	  }
 	  /* lexical match */
 	  if ( plit->value.string )
@@ -4953,11 +4953,11 @@ match_object(triple *t, triple *p, unsigned flags)
 	    { if ( p->match >= STR_MATCH_ICASE )
 	      { return match_literals(p->match, plit, &p->tp.end, tlit);
 	      } else
-	      { return FALSE;
+	      { return false;
 	      }
 	    }
 	  }
-	  return TRUE;
+	  return true;
 	case OBJ_INTEGER:
 	  if ( p->match >= STR_MATCH_LT )
 	    return match_literals(p->match, plit, &p->tp.end, tlit);
@@ -4971,31 +4971,31 @@ match_object(triple *t, triple *p, unsigned flags)
 	    return match_literals(p->match, plit, &p->tp.end, tlit);
 	  if ( plit->value.term.record &&
 	       plit->value.term.len != tlit->value.term.len )
-	    return FALSE;
+	    return false;
 	  if ( plit->value.term.len == 0 )
-	    return TRUE;
+	    return true;
 	  return memcmp(tlit->value.term.record, plit->value.term.record,
 			plit->value.term.len) == 0;
 	default:
 	  assert(0);
       }
     }
-    return FALSE;
+    return false;
   } else
   { if ( p->object.resource )
     { if ( t->object_is_literal ||
 	   (p->object.resource != t->object.resource) )
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-match_triples() is TRUE if the triple  t   matches  the  pattern p. This
+match_triples() is true if the triple  t   matches  the  pattern p. This
 function does not  consider  whether  or   not  the  triple  is visible.
 Matching is controlled by flags:
 
@@ -5013,23 +5013,23 @@ match_triples(rdf_db *db, triple *t, triple *p, query *q, unsigned flags)
   */
 
   if ( p->subject_id && t->subject_id != p->subject_id )
-    return FALSE;
+    return false;
   if ( !match_object(t, p, flags) )
-    return FALSE;
+    return false;
   if ( flags & MATCH_SRC )
   { if ( p->graph_id && t->graph_id != p->graph_id )
-      return FALSE;
+      return false;
     if ( p->line && t->line != p->line )
-      return FALSE;
+      return false;
   }
 					/* last; may be expensive */
   if ( p->predicate.r && t->predicate.r != p->predicate.r )
   { if ( (flags & MATCH_SUBPROPERTY) )
       return isSubPropertyOf(db, t->predicate.r, p->predicate.r, q);
     else
-      return FALSE;
+      return false;
   }
-  return TRUE;
+  return true;
 }
 
 
@@ -5307,7 +5307,7 @@ save_double(IOSTREAM *fd, double f)
   for(i=0; i<BYTES_PER_DOUBLE; i++)
     Sputc(cl[double_byte_order[i]], fd);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -5323,7 +5323,7 @@ save_atom(rdf_db *db, IOSTREAM *out, atom_t a, save_context *ctx)
   { Sputc('X', out);
     save_int(out, s->as);
 
-    return TRUE;
+    return true;
   } else
   { s = add_saved_atom(db, ctx, a);
   }
@@ -5347,9 +5347,9 @@ save_atom(rdf_db *db, IOSTREAM *out, atom_t a, save_context *ctx)
     }
     out->encoding = enc;
   } else
-    return FALSE;
+    return false;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -5362,7 +5362,7 @@ save_predicate(rdf_db *db, IOSTREAM *out, predicate *p, save_context *ctx)
     { Sputc('X', out);
       save_int(out, s->as);
 
-      return TRUE;
+      return true;
     } else
     { s = add_saved_predicate(db, ctx, p);
       Sputc('P', out);
@@ -5381,7 +5381,7 @@ save_literal(rdf_db *db, IOSTREAM *out, literal *lit, save_context *ctx)
     { Sputc('X', out);
       save_int(out, s->as);
 
-      return TRUE;
+      return true;
     } else
     { s = add_saved_literal(db, ctx, lit);
     }
@@ -5422,7 +5422,7 @@ save_literal(rdf_db *db, IOSTREAM *out, literal *lit, save_context *ctx)
       assert(0);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -5497,7 +5497,7 @@ save_db(query *q, IOSTREAM *out, atom_t src, int version)
   { p.indexed = BY_NONE;
   }
   if ( Sferror(out) )
-    return FALSE;
+    return false;
 
   init_triple_walker(&tw, db, &p, p.indexed);
   while((t=next_triple(&tw)))
@@ -5507,16 +5507,16 @@ save_db(query *q, IOSTREAM *out, atom_t src, int version)
 	 (!src || ID_ATOM(t2->graph_id) == src) )
     { write_triple(db, out, t2, &ctx);
       if ( Sferror(out) )
-	return FALSE;
+	return false;
     }
   }
   Sputc('E', out);
   if ( Sferror(out) )
-    return FALSE;
+    return false;
 
   destroy_saved(db, &ctx);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -5532,9 +5532,9 @@ rdf_save_db(term_t stream, term_t graph, term_t version)
   if ( !PL_get_stream_handle(stream, &out) )
     return PL_type_error("stream", stream);
   if ( !get_atom_or_var_ex(graph, &src) )
-    return FALSE;
+    return false;
   if ( !PL_get_integer(version, &v) )
-    return FALSE;
+    return false;
   if ( v < 2 || v > 3 )
     return PL_domain_error("rdf_db_save_version", version);
 
@@ -5543,7 +5543,7 @@ rdf_save_db(term_t stream, term_t graph, term_t version)
     close_query(q);
     return rc;
   } else
-    return FALSE;
+    return false;
 }
 
 
@@ -5604,13 +5604,13 @@ load_double(IOSTREAM *fd, double *fp)
 
     if ( c == -1 )
     { *fp = 0.0;
-      return FALSE;
+      return false;
     }
     cl[double_byte_order[i]] = c;
   }
 
   *fp = f;
-  return TRUE;
+  return true;
 }
 
 
@@ -5651,12 +5651,12 @@ add_object(rdf_db *db, void *obj, ld_array *ar)
       if ( (new = realloc(ar->loaded_objects, bytes)) )
 	ar->loaded_objects = new;
       else
-	return FALSE;
+	return false;
     }
   }
 
   ar->loaded_objects[ar->loaded_id++] = obj;
-  return TRUE;
+  return true;
 }
 
 static int
@@ -5680,7 +5680,7 @@ static int
 load_error(IOSTREAM *in, const char *msg)
 { if ( !Sferror(in) )
     Sseterr(in, SIO_FERR, msg);
-  return FALSE;
+  return false;
 }
 
 static int64_t
@@ -5844,7 +5844,7 @@ static int
 valid_term_record(const char *rec, size_t len)
 { static predicate_t pred = 0;
   fid_t fid;
-  int rc = FALSE;
+  int rc = false;
 
   if ( !pred )
     pred = PL_predicate("fast_term_serialized", 2, "system");
@@ -5912,7 +5912,7 @@ load_literal(rdf_db *db, IOSTREAM *in, ld_context *ctx, int c)
 	lit->objtype = OBJ_TERM;
 	lit->value.term.len = (size_t)len;
 	lit->value.term.record = s;
-	lit->term_loaded = TRUE;	/* see free_literal() */
+	lit->term_loaded = true;	/* see free_literal() */
 
 	if ( Sfread(s, 1, (size_t)len, in) != (size_t)len ||
 	     !valid_term_record(s, (size_t)len) )
@@ -5963,7 +5963,7 @@ load_triple(rdf_db *db, IOSTREAM *in, ld_context *ctx)
     goto error;
   t->subject_id = ATOM_ID(a);
   if ( ctx->version < 3 )
-  { t->resolve_pred = TRUE;
+  { t->resolve_pred = true;
     if ( !(t->predicate.u = load_atom(db, in, ctx)) )
       goto error;
   } else
@@ -5976,7 +5976,7 @@ load_triple(rdf_db *db, IOSTREAM *in, ld_context *ctx)
   } else
   { if ( !(t->object.literal = load_literal(db, in, ctx, c)) )
       goto error;
-    t->object_is_literal = TRUE;
+    t->object_is_literal = true;
   }
   if ( !(a=load_atom(db, in, ctx)) )
     goto error;
@@ -5990,7 +5990,7 @@ load_triple(rdf_db *db, IOSTREAM *in, ld_context *ctx)
   return t;
 
 error:
-  free_triple(db, t, FALSE);
+  free_triple(db, t, false);
   return NULL;
 }
 
@@ -6001,10 +6001,10 @@ load_magic(IOSTREAM *in)
 
   for( ; *s; s++)
   { if ( Sgetc(in) != *s )
-      return FALSE;
+      return false;
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6018,7 +6018,7 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 { int c;
 
   if ( !load_magic(in) )
-    return FALSE;
+    return false;
   ctx->version = (int)load_int(in);
   if ( ctx->version < 2 || ctx->version > 3 )
   { term_t v = PL_new_term_ref();
@@ -6026,7 +6026,7 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
     if ( PL_put_integer(v, ctx->version) )
       return PL_domain_error("rdf_db_save_version", v);
     else
-      return FALSE;
+      return false;
   }
 
   while((c=Sgetc(in)) != EOF)
@@ -6035,15 +6035,15 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
       { triple *t;
 
 	if ( !(t=load_triple(db, in, ctx)) )
-	  return FALSE;
-	t->loaded = TRUE;
+	  return false;
+	t->loaded = true;
 	buffer_triple(&ctx->triples, t);
         break;
       }
 					/* file holding exactly one graph */
       case 'S':				/* name of the graph */
       { if ( !(ctx->graph_name = load_atom(db, in, ctx)) )
-	  return FALSE;
+	  return false;
         break;
       }
       case 'M':				/* MD5 of the graph */
@@ -6051,13 +6051,13 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 
 	for(i=0; i<16; i++)
 	  ctx->digest[i] = Sgetc(in);
-	ctx->has_digest = TRUE;
+	ctx->has_digest = true;
 
 	break;
       }
       case 'F':				/* file of the graph */
 	if ( !(ctx->graph_source = load_atom(db, in, ctx)) )
-	  return FALSE;
+	  return false;
 	break;				/* end of one-graph handling */
       case 't':
 	if ( !load_double(in, &ctx->modified) )
@@ -6069,7 +6069,7 @@ load_db(rdf_db *db, IOSTREAM *in, ld_context *ctx)
 	break;
     }
     if ( Sferror(in) )
-      return FALSE;
+      return false;
   }
 
   return load_error(in, "Premature end of RDF triple file");
@@ -6092,9 +6092,9 @@ prepare_loaded_triples(rdf_db *db, ld_context *ctx)
 
     if ( ctx->has_digest )
     { if ( ctx->graph->md5 )
-      { ctx->graph->md5 = FALSE;		/* kill repetitive MD5 update */
+      { ctx->graph->md5 = false;		/* kill repetitive MD5 update */
       } else
-      { ctx->has_digest = FALSE;
+      { ctx->has_digest = false;
       }
     }
   } else
@@ -6104,7 +6104,7 @@ prepare_loaded_triples(rdf_db *db, ld_context *ctx)
   for(t=ctx->triples.base; t<ctx->triples.top; t++)
     lock_atoms(db, *t);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6118,7 +6118,7 @@ destroy_load_context(rdf_db *db, ld_context *ctx, int delete_triples)
 	tp++)
     { triple *t = *tp;
 
-      free_triple(db, t, FALSE);
+      free_triple(db, t, false);
     }
   }
 
@@ -6165,7 +6165,7 @@ rdf_load_db(term_t stream, term_t id, term_t graphs)
   term_t ba_arg2;
 
   if ( !(ba_arg2 = PL_new_term_ref()) )
-    return FALSE;
+    return false;
 
   if ( !PL_get_stream_handle(stream, &in) )
     return PL_type_error("stream", stream);
@@ -6179,8 +6179,8 @@ rdf_load_db(term_t stream, term_t id, term_t graphs)
   if ( !rc ||
        !PL_put_atom(ba_arg2, ATOM_begin) ||
        !rdf_broadcast(EV_LOAD, (void*)id, (void*)ba_arg2) )
-  { destroy_load_context(db, &ctx, TRUE);
-    return FALSE;
+  { destroy_load_context(db, &ctx, true);
+    return false;
   }
 
   if ( (rc=prepare_loaded_triples(db, &ctx)) )
@@ -6207,13 +6207,13 @@ rdf_load_db(term_t stream, term_t id, term_t graphs)
     if ( ctx.graph )
     { if ( ctx.has_digest )
       { sum_digest(ctx.graph->digest, ctx.digest);
-	ctx.graph->md5 = TRUE;
+	ctx.graph->md5 = true;
       }
       clear_modified(ctx.graph);
     }
     if ( (rc=PL_cons_functor(ba_arg2, FUNCTOR_end1, graphs)) )
       rc = rdf_broadcast(EV_LOAD, (void*)id, (void*)ba_arg2);
-    destroy_load_context(db, &ctx, FALSE);
+    destroy_load_context(db, &ctx, false);
 
     return rc;
   }
@@ -6225,8 +6225,8 @@ error:
       rdf_broadcast(EV_LOAD, (void*)id, (void*)err);
     }
   }
-  destroy_load_context(db, &ctx, TRUE);
-  return FALSE;
+  destroy_load_context(db, &ctx, true);
+  return false;
 }
 
 
@@ -6352,7 +6352,7 @@ rdf_md5(term_t graph_name, term_t md5)
   rdf_db *db = rdf_current_db();
 
   if ( !get_atom_or_var_ex(graph_name, &src) )
-    return FALSE;
+    return false;
 
   if ( src )
   { graph *s;
@@ -6392,9 +6392,9 @@ rdf_atom_md5(term_t text, term_t times, term_t md5)
   md5_byte_t digest[16];
 
   if ( !PL_get_nchars(text, &len, &s, CVT_ALL|REP_UTF8|CVT_EXCEPTION) )
-    return FALSE;
+    return false;
   if ( !PL_get_integer_ex(times, &n) )
-    return FALSE;
+    return false;
   if ( n < 1 )
     return PL_domain_error("positive_integer", times);
 
@@ -6427,7 +6427,7 @@ in the predicate structure.
 static void
 lock_atoms(rdf_db *db, triple *t)
 { if ( !t->atoms_locked )
-  { t->atoms_locked = TRUE;
+  { t->atoms_locked = true;
 
     register_resource(&db->resources, ID_ATOM(t->subject_id));
     if ( t->object_is_literal )
@@ -6442,7 +6442,7 @@ lock_atoms(rdf_db *db, triple *t)
 static void
 unlock_atoms(rdf_db *db, triple *t)
 { if ( t->atoms_locked )
-  { t->atoms_locked = FALSE;
+  { t->atoms_locked = false;
 
     unregister_resource(&db->resources, ID_ATOM(t->subject_id));
     if ( t->object_is_literal )
@@ -6466,10 +6466,10 @@ unlock_atoms(rdf_db *db, triple *t)
 static int
 get_lit_atom_ex(term_t t, atom_t *a, int flags)
 { if ( PL_get_atom(t, a) )
-    return TRUE;
+    return true;
   if ( (flags & LIT_PARTIAL) && PL_is_variable(t) )
   { *a = 0L;
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("atom", t);
@@ -6495,11 +6495,11 @@ get_literal(rdf_db *db, term_t litt, literal *lit, int flags)
 
     _PL_get_arg(1, litt, a);
     if ( !get_lit_atom_ex(a, &tol, flags) )
-      return FALSE;
+      return false;
     lit->type_or_lang = ATOM_ID(tol);
     _PL_get_arg(2, litt, a);
     if ( !get_lit_atom_ex(a, &lit->value.string, flags) )
-      return FALSE;
+      return false;
 
     lit->qualifier = Q_LANG;
     lit->objtype = OBJ_STRING;
@@ -6510,7 +6510,7 @@ get_literal(rdf_db *db, term_t litt, literal *lit, int flags)
 
     _PL_get_arg(1, litt, a);
     if ( !get_lit_atom_ex(a, &tol, flags) )
-      return FALSE;
+      return false;
     lit->type_or_lang = ATOM_ID(tol);
     lit->qualifier = Q_TYPE;
     _PL_get_arg(2, litt, a);
@@ -6526,7 +6526,7 @@ get_literal(rdf_db *db, term_t litt, literal *lit, int flags)
     lit->objtype = OBJ_TERM;
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6545,7 +6545,7 @@ get_object(rdf_db *db, term_t object, triple *t)
   } else
     return PL_type_error("rdf_object", object);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6563,7 +6563,7 @@ get_src(term_t src, triple *t)
 
       _PL_get_arg(1, src, a);
       if ( !get_atom_or_var_ex(a, &at) )
-	return FALSE;
+	return false;
       t->graph_id = ATOM_ID(at);
       _PL_get_arg(2, src, a);
       if ( PL_get_long(a, &line) )
@@ -6574,7 +6574,7 @@ get_src(term_t src, triple *t)
       return PL_type_error("rdf_graph", src);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6612,10 +6612,10 @@ get_predicate(rdf_db *db, term_t t, predicate **p, query *q)
 { atom_t name;
 
   if ( !get_iri_ex(db, t, &name ) )
-    return FALSE;
+    return false;
 
   *p = lookup_predicate(db, name);
-  return TRUE;
+  return true;
 }
 
 
@@ -6628,17 +6628,17 @@ get_triple(rdf_db *db,
   if ( !get_iri_ex(db, subject, &at) ||
        !get_predicate(db, predicate, &t->predicate.r, q) ||
        !get_object(db, object, t) )
-    return FALSE;
+    return false;
 
   t->subject_id = ATOM_ID(at);
 
-  return TRUE;
+  return true;
 }
 
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 get_partial_triple() creates a triple  for   matching  purposes.  It can
-return FALSE for  two  reasons.  Mostly   (type)  errors,  but  also  if
+return false for  two  reasons.  Mostly   (type)  errors,  but  also  if
 resources are accessed that do not   exist  and therefore the subsequent
 matching will always fail. This  is   notably  the  case for predicates,
 which are first class citizens to this library.
@@ -6660,7 +6660,7 @@ get_partial_triple(rdf_db *db,
   { atom_t at;
 
     if ( !get_resource_or_var_ex(db, subject, &at) )
-      return FALSE;
+      return false;
     t->subject_id = ATOM_ID(at);
   }
   if ( !PL_is_variable(predicate) &&
@@ -6676,7 +6676,7 @@ get_partial_triple(rdf_db *db,
       _PL_get_arg(1, object, a);
       alloc_literal_triple(db, t);
       if ( !get_literal(db, a, t->object.literal, LIT_PARTIAL) )
-	return FALSE;
+	return false;
     } else if ( PL_is_functor(object, FUNCTOR_literal2) )
     { term_t a = PL_new_term_ref();
       literal *lit;
@@ -6715,7 +6715,7 @@ get_partial_triple(rdf_db *db,
 	_PL_get_arg(2, a, e);
 	memset(&t->tp.end, 0, sizeof(t->tp.end));
 	if ( !get_literal(db, e, &t->tp.end, 0) )
-	  return FALSE;
+	  return false;
 	t->match = STR_MATCH_BETWEEN;
       } else
 	return PL_domain_error("match_type", a);
@@ -6723,10 +6723,10 @@ get_partial_triple(rdf_db *db,
       _PL_get_arg(1, a, a);
       if ( t->match >= STR_MATCH_LT )
       { if ( !get_literal(db, a, lit, 0) )
-	  return FALSE;
+	  return false;
       } else
       { if ( !PL_get_atom_ex(a, &lit->value.string) )
-	  return FALSE;
+	  return false;
 	lit->objtype = OBJ_STRING;
       }
     } else
@@ -6734,7 +6734,7 @@ get_partial_triple(rdf_db *db,
   }
 					/* the graph */
   if ( !get_src(src, t) )
-    return FALSE;
+    return false;
 
   if ( t->subject_id )
     ipat |= BY_S;
@@ -6773,7 +6773,7 @@ get_partial_triple(rdf_db *db,
   db->indexed[ipat]++;			/* statistics */
   t->indexed = alt_index[ipat];
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6804,12 +6804,12 @@ inverse_partial_triple(triple *t)
       t->predicate.r = i;
 
     t->indexed  = by_inverse[t->indexed];
-    t->inversed = TRUE;
+    t->inversed = true;
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -6820,7 +6820,7 @@ get_graph(term_t src, triple *t)
   if ( PL_get_atom(src, &at) )
   { t->line = NO_LINE;
     t->graph_id = ATOM_ID(at);
-    return TRUE;
+    return true;
   }
 
   if ( PL_is_functor(src, FUNCTOR_colon2) )
@@ -6829,14 +6829,14 @@ get_graph(term_t src, triple *t)
 
     _PL_get_arg(1, src, a);
     if ( !PL_get_atom_ex(a, &at) )
-      return FALSE;
+      return false;
     t->graph_id = ATOM_ID(at);
     _PL_get_arg(2, src, a);
     if ( !PL_get_long_ex(a, &line) )
-      return FALSE;
+      return false;
     t->line = line;
 
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("rdf_graph", src);
@@ -6900,10 +6900,10 @@ put_literal_value(term_t v, literal *lit)
       return PL_recorded_external(lit->value.term.record, v);
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -6912,7 +6912,7 @@ unify_literal(term_t lit, literal *l)
 { term_t v = PL_new_term_ref();
 
   if ( !put_literal_value(v, l) )
-    return FALSE;
+    return false;
 
   if ( l->qualifier )
   { functor_t qf;
@@ -6927,14 +6927,14 @@ unify_literal(term_t lit, literal *l)
     if ( PL_unify_term(lit, PL_FUNCTOR, qf,
 			 PL_ATOM, ID_ATOM(l->type_or_lang),
 			 PL_TERM, v) )
-      return TRUE;
+      return true;
 
     if ( PL_exception(0) )
-      return FALSE;
+      return false;
 
     return PL_unify(lit, v);		/* allow rdf(X, Y, literal(foo)) */
   } else if ( PL_unify(lit, v) )
-  { return TRUE;
+  { return true;
   } else if ( PL_is_functor(lit, FUNCTOR_lang2) &&
 	      l->objtype == OBJ_STRING )
   { term_t a = PL_new_term_ref();
@@ -6945,7 +6945,7 @@ unify_literal(term_t lit, literal *l)
     _PL_get_arg(2, lit, a);
     return PL_unify(a, v);
   } else
-    return FALSE;
+    return false;
 }
 
 
@@ -6960,7 +6960,7 @@ unify_object(term_t object, triple *t)
     else if ( PL_is_functor(object, FUNCTOR_literal2) )
       _PL_get_arg(2, object, lit);
     else
-      return FALSE;
+      return false;
 
     return unify_literal(lit, t->object.literal);
   } else
@@ -6970,8 +6970,8 @@ unify_object(term_t object, triple *t)
 
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-TRUE:  ok
-FALSE: failure
+true:  ok
+false: failure
 ERROR: error
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
@@ -7004,10 +7004,10 @@ unify_triple(term_t subject, term_t pred, term_t object,
     }
 
     PL_discard_foreign_frame(fid);
-    return FALSE;
+    return false;
   } else
   { PL_close_foreign_frame(fid);
-    return TRUE;
+    return true;
   }
 }
 
@@ -7066,11 +7066,11 @@ mark_duplicate(rdf_db *db, triple *t, query *q)
 
     if ( match_triples(db, d, t, q, MATCH_DUPLICATE) )
     { if ( !t->is_duplicate )
-      { t->is_duplicate = TRUE;
+      { t->is_duplicate = true;
 	db->duplicates++;
       }
       if ( !d->is_duplicate )
-      { d->is_duplicate = TRUE;
+      { d->is_duplicate = true;
 	db->duplicates++;
       }
     }
@@ -7085,8 +7085,8 @@ update_duplicates(rdf_db *db)
   int count = 0;
 
   simpleMutexLock(&db->locks.duplicates);
-  db->duplicates_up_to_date = FALSE;
-  db->maintain_duplicates = FALSE;
+  db->duplicates_up_to_date = false;
+  db->maintain_duplicates = false;
 
   if ( db->duplicates )
   { enter_scan(&db->defer_all);
@@ -7098,16 +7098,16 @@ update_duplicates(rdf_db *db)
 
       { exit_scan(&db->defer_all);
 	simpleMutexUnlock(&db->locks.duplicates);
-	return FALSE;			/* aborted */
+	return false;			/* aborted */
       }
-      t->is_duplicate = FALSE;
+      t->is_duplicate = false;
     }
     exit_scan(&db->defer_all);
 
     db->duplicates = 0;
   }
 
-  db->maintain_duplicates = TRUE;
+  db->maintain_duplicates = true;
 
   enter_scan(&db->defer_all);
   for(t=fetch_triple(db, db->by_none.head);
@@ -7116,24 +7116,24 @@ update_duplicates(rdf_db *db)
   { if ( ++count % 1024 == 0 &&
 	 PL_handle_signals() < 0 )
     { exit_scan(&db->defer_all);
-      db->maintain_duplicates = FALSE;		/* no point anymore */
+      db->maintain_duplicates = false;		/* no point anymore */
       simpleMutexUnlock(&db->locks.duplicates);
-      return FALSE;
+      return false;
     }
     mark_duplicate(db, t, NULL);
   }
   exit_scan(&db->defer_all);
 
-  db->duplicates_up_to_date = TRUE;
+  db->duplicates_up_to_date = true;
   simpleMutexUnlock(&db->locks.duplicates);
 
-  return TRUE;
+  return true;
 }
 
 
 static void
 start_duplicate_admin(rdf_db *db)
-{ db->maintain_duplicates = TRUE;
+{ db->maintain_duplicates = true;
 
   PL_call_predicate(NULL, PL_Q_NORMAL,
 		    PL_predicate("rdf_update_duplicates_thread", 0, "rdf_db"), 0);
@@ -7193,7 +7193,7 @@ rdf_transaction(term_t goal, term_t id, term_t options)
 
     if ( !PL_scan_options(options, 0, "rdf_transaction_option",
 			  transaction_options, &ss_opt) )
-      return FALSE;
+      return false;
     if ( ss_opt )
     { if ( get_snapshot(ss_opt, &ss) )
       { int ss_tid = snapshot_thread(ss);
@@ -7212,7 +7212,7 @@ rdf_transaction(term_t goal, term_t id, term_t options)
   }
 
   if ( !(q = open_transaction(db, &added, &deleted, &updated, ss)) )
-    return FALSE;
+    return false;
   q->transaction_data.prolog_id = id;
   rc = PL_call_predicate(NULL, PL_Q_PASS_EXCEPTION, PRED_call1, goal);
 
@@ -7228,12 +7228,12 @@ rdf_transaction(term_t goal, term_t id, term_t options)
 	     !put_begin_end(be, FUNCTOR_begin1, depth) ||
 	     !rdf_broadcast(EV_TRANSACTION, (void*)id, (void*)be) ||
 	     !put_begin_end(be, FUNCTOR_end1, depth) )
-	  return FALSE;
+	  return false;
 
 	commit_transaction(q);
 
 	if ( !rdf_broadcast(EV_TRANSACTION, (void*)id, (void*)be) )
-	  return FALSE;
+	  return false;
       }
     } else
     { close_transaction(q);
@@ -7262,12 +7262,12 @@ rdf_active_transactions(term_t list)
   term_t head = PL_new_term_ref();
   query *t;
 
-  if ( !q ) return FALSE;
+  if ( !q ) return false;
   for(t = q->transaction; t; t=t->transaction)
   { if ( !PL_unify_list(tail, head, tail) ||
          !PL_unify(head, t->transaction_data.prolog_id) )
     { close_query(q);
-      return FALSE;
+      return false;
     }
   }
 
@@ -7293,13 +7293,13 @@ rdf_assert4(term_t subject, term_t predicate, term_t object, term_t src)
   triple *t, *d;
   triple_walker tw;
 
-  if ( !q ) return FALSE;
+  if ( !q ) return false;
   t = new_triple(db);
   if ( !get_triple(db, subject, predicate, object, t, q) )
   { error:
-    free_triple(db, t, FALSE);
+    free_triple(db, t, false);
     close_query(q);
-    return FALSE;
+    return false;
   }
   if ( src )
   { if ( !get_graph(src, t) )
@@ -7315,10 +7315,10 @@ rdf_assert4(term_t subject, term_t predicate, term_t object, term_t src)
     { if ( match_triples(db, d, t, q, MATCH_DUPLICATE|MATCH_SRC) &&
 	   d->line == t->line )
       { destroy_triple_walker(db, &tw);
-	free_triple(db, t, FALSE);
+	free_triple(db, t, false);
 	close_query(q);
 
-	return TRUE;
+	return true;
       }
     }
   }
@@ -7329,7 +7329,7 @@ rdf_assert4(term_t subject, term_t predicate, term_t object, term_t src)
   add_triples(q, &t, 1);
   close_query(q);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -7356,7 +7356,7 @@ init_cursor_from_literal(search_state *state, literal *cursor)
   if ( p->indexed == BY_SO )
   { p->indexed = BY_S;			/* we do not have index BY_SO */
     init_triple_walker(&state->cursor, state->db, p, p->indexed);
-    return FALSE;
+    return false;
   }
 
   iv = literal_hash(cursor);		/* see also triple_hash_key() */
@@ -7365,10 +7365,10 @@ init_cursor_from_literal(search_state *state, literal *cursor)
 
   init_triple_literal_walker(&state->cursor, state->db, p, p->indexed,
 			     (unsigned int)iv);
-  state->has_literal_state = TRUE;
+  state->has_literal_state = true;
   state->literal_cursor = cursor;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -7382,9 +7382,9 @@ init_search_state(search_state *state, query *query)
 
   if ( get_partial_triple(state->db,
 			  state->subject, state->predicate, state->object,
-			  state->src, p) != TRUE )
+			  state->src, p) != true )
   { free_search_state(state);
-    return FALSE;
+    return false;
   }
 
   if ( p->object_is_literal && !is_numerical_string(p->object.literal) )
@@ -7409,7 +7409,7 @@ init_search_state(search_state *state, query *query)
       }
     } else
     { free_search_state(state);
-      return FALSE;
+      return false;
     }
   } else if ( p->indexed != BY_SP && p->match >= STR_MATCH_LT )
   { literal **rlitp;
@@ -7444,7 +7444,7 @@ init_search_state(search_state *state, query *query)
         break;
       default:
 	assert(0);
-        return FALSE;
+        return false;
     }
 
     if ( rlitp )
@@ -7454,13 +7454,13 @@ init_search_state(search_state *state, query *query)
       }
     } else
     { free_search_state(state);
-      return FALSE;
+      return false;
     }
   } else
   { init_triple_walker(&state->cursor, state->db, p, p->indexed);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -7490,7 +7490,7 @@ allow_retry_state(search_state *state)
 static int
 new_answer(search_state *state, triple *t)
 { if ( !t->is_duplicate && state->db->duplicates_up_to_date )
-    return TRUE;
+    return true;
 
   return add_tripleset(state, &state->dup_answers, t);
 }
@@ -7549,11 +7549,11 @@ hash_holds_candidates(rdf_db *db, unsigned int hash,
     if ( p2->hash == hash && isSubPropertyOf(db, p2, p, q) )
     { DEBUG(1, Sdprintf("\thash 0x%x: <%s rdfs:subPropertyOf %s>\n",
 			hash, pname(p2), pname(p)));
-      return TRUE;
+      return true;
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -7566,10 +7566,10 @@ next_sub_property(search_state *state)
 
     if ( !(pc=state->p_cloud) )
     { if ( !p->predicate.r )		/* no pred on rdf_has(?,-,?) */
-	return FALSE;
+	return false;
 
       if ( is_leaf_predicate(state->db, p->predicate.r, state->query) )
-	return FALSE;
+	return false;
 
       if ( p->predicate.r->cloud->alt_hash_count )
       { pc = state->p_cloud = p->predicate.r->cloud;
@@ -7580,7 +7580,7 @@ next_sub_property(search_state *state)
 	tw->unbounded_hash ^= predicate_hash(p->predicate.r);
 	state->alt_hash_cursor = 0;
       } else
-	return FALSE;			/* Cloud has only one hash */
+	return false;			/* Cloud has only one hash */
     } else
     { tw->unbounded_hash ^= pc->alt_hashes[state->alt_hash_cursor];
       state->alt_hash_cursor++;
@@ -7597,12 +7597,12 @@ next_sub_property(search_state *state)
 	tw->unbounded_hash ^= new_hash;
 	rewind_triple_walker(tw);
 
-	return TRUE;
+	return true;
       }
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -7639,14 +7639,14 @@ next_pattern(search_state *state)
 		  Sdprintf("PREFIX: terminated literal iteration from ");
 		  print_literal(lit);
 		  Sdprintf("\n"));
-	    return FALSE;			/* no longer a prefix */
+	    return false;			/* no longer a prefix */
 	  }
 
 	  break;
 	}
 	case STR_MATCH_LT:
 	  if ( compare_literals(&state->lit_ex, lit) <= 0 )
-	    return FALSE;
+	    return false;
 	case STR_MATCH_EQ:
 	case STR_MATCH_LE:
 	case STR_MATCH_BETWEEN:
@@ -7657,11 +7657,11 @@ next_pattern(search_state *state)
 	    { xsd_primary np = is_numerical_string(state->lit_ex.literal);
 
 	      if ( cmp_xsd_info(np, &state->lit_ex.atom, nt, lit->value.string) < 0 )
-		return FALSE;			/* no longer smaller/equal */
+		return false;			/* no longer smaller/equal */
 
 	      break;
 	    }
-	    return FALSE;
+	    return false;
 	  } else
 	  { if ( compare_literals(&state->lit_ex, lit) < 0 )
 	    { DEBUG(1,
@@ -7670,7 +7670,7 @@ next_pattern(search_state *state)
 		    Sdprintf("): terminated literal iteration from ");
 		    print_literal(lit);
 		    Sdprintf("\n"));
-	      return FALSE;			/* no longer smaller/equal */
+	      return false;			/* no longer smaller/equal */
 	    }
 	  }
 
@@ -7679,7 +7679,7 @@ next_pattern(search_state *state)
       }
 
       init_cursor_from_literal(state, lit);
-      return TRUE;
+      return true;
     }
   }
 
@@ -7689,7 +7689,7 @@ next_pattern(search_state *state)
       init_cursor_from_literal(state, state->restart_lit);
     }
 
-    return TRUE;
+    return true;
   }
 
   if ( (state->flags&MATCH_INVERSE) &&
@@ -7698,10 +7698,10 @@ next_pattern(search_state *state)
     state->p_cloud = NULL;
     init_triple_walker(tw, state->db, p, p->indexed);
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -7717,7 +7717,7 @@ next_search_state(search_state *state)
     if ( retpred )
     { if ( !p->predicate.r )		/* state->predicate is unbound */
       { if ( !PL_unify(state->predicate, retpred) )
-	  return FALSE;
+	  return false;
       }
     } else
     { if ( !p->predicate.r )
@@ -7742,10 +7742,10 @@ next_search_state(search_state *state)
 
       retry:
 	if ( (rc=unify_triple(state->subject, retpred, state->object,
-			      state->src, t2, p->inversed)) == FALSE )
+			      state->src, t2, p->inversed)) == false )
 	  continue;
 	if ( rc == ERROR )
-	  return FALSE;			/* makes rdf/3 return FALSE */
+	  return false;			/* makes rdf/3 return false */
 
 	do
 	{ while( (t = next_triple(tw)) )
@@ -7755,17 +7755,17 @@ next_search_state(search_state *state)
 	    if ( (t2=is_candidate(state, t)) )
 	    { state->prefetched = t2;
 
-	      return TRUE;		/* non-deterministic */
+	      return true;		/* non-deterministic */
 	    }
 	  }
 	} while(next_pattern(state));
 
-	return TRUE;			/* deterministic */
+	return true;			/* deterministic */
       }
     }
   } while(next_pattern(state));
 
-  return FALSE;
+  return false;
 }
 
 
@@ -7780,7 +7780,7 @@ rdf(term_t subject, term_t predicate, term_t object,
   { case PL_FIRST_CALL:
     { query *q = open_query(db);
 
-      if ( !q ) return FALSE;
+      if ( !q ) return false;
 
       state = &q->state.search;
       state->query     = q;
@@ -7797,7 +7797,7 @@ rdf(term_t subject, term_t predicate, term_t object,
       state->dup_answers.entries = NULL;	/* see add_tripleset() */
 
       if ( !init_search_state(state, q) )
-	return FALSE;
+	return false;
 
       goto search;
     }
@@ -7820,11 +7820,11 @@ rdf(term_t subject, term_t predicate, term_t object,
     { state = PL_foreign_context_address(h);
 
       free_search_state(state);
-      return TRUE;
+      return true;
     }
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 }
 
@@ -7891,9 +7891,9 @@ rdf_estimate_complexity(term_t subject, term_t predicate, term_t object,
   int rc;
 
   memset(&t, 0, sizeof(t));
-  if ( (rc=get_partial_triple(db, subject, predicate, object, 0, &t)) != TRUE )
+  if ( (rc=get_partial_triple(db, subject, predicate, object, 0, &t)) != true )
   { if ( rc == -1 )
-    { return FALSE;			/* error */
+    { return false;			/* error */
     } else
     { return PL_unify_integer(complexity, 0);	/* no predicate */
     }
@@ -7967,14 +7967,14 @@ rdf_current_literal(term_t t, control_t h)
       } else
       { if ( !get_literal(db, t, &state->lit, LIT_PARTIAL) )
 	{ rdf_free(db, state, sizeof(*state));
-	  return FALSE;
+	  return false;
 	}
 	if ( indexedLiteral(&state->lit) )
 	{ state->lit_ex.literal = &state->lit;
 	  prepare_literal_ex(&state->lit_ex);
 	  data = skiplist_find_first(&db->literals,
 				     &state->lit_ex, &state->sl_state);
-	  state->indexed = TRUE;
+	  state->indexed = true;
 	} else
 	{ data = skiplist_find_first(&db->literals, NULL, &state->sl_state);
 	}
@@ -8002,12 +8002,12 @@ rdf_current_literal(term_t t, control_t h)
 	}
       }
       PL_close_foreign_frame(fid);
-      rc = FALSE;
+      rc = false;
       goto cleanup;
     }
     case PL_PRUNED:
       state = PL_foreign_context_address(h);
-      rc = TRUE;
+      rc = true;
 
     cleanup:
       free_literal(db, &state->lit);
@@ -8016,7 +8016,7 @@ rdf_current_literal(term_t t, control_t h)
       return rc;
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 }
 
@@ -8035,18 +8035,18 @@ update_triple(rdf_db *db, term_t action, triple *t, triple **updated, query *q)
   { atom_t s;
 
     if ( !PL_get_atom_ex(a, &s) )
-      return FALSE;
+      return false;
     if ( tmp.subject_id == ATOM_ID(s) )
-      return TRUE;			/* no change */
+      return true;			/* no change */
 
     tmp.subject_id = ATOM_ID(s);
   } else if ( PL_is_functor(action, FUNCTOR_predicate1) )
   { predicate *p;
 
     if ( !get_predicate(db, a, &p, q) )
-      return FALSE;
+      return false;
     if ( tmp.predicate.r == p )
-      return TRUE;			/* no change */
+      return true;			/* no change */
 
     tmp.predicate.r = p;
   } else if ( PL_is_functor(action, FUNCTOR_object1) )
@@ -8056,11 +8056,11 @@ update_triple(rdf_db *db, term_t action, triple *t, triple **updated, query *q)
 
     if ( !get_object(db, a, &t2) )
     { free_unallocated_triple(db, &t2);
-      return FALSE;
+      return false;
     }
     if ( match_object(&t2, &tmp, MATCH_QUAL) )
     { free_unallocated_triple(db, &t2);
-      return TRUE;
+      return true;
     }
 
     if ( (tmp.object_is_literal = t2.object_is_literal) )
@@ -8072,10 +8072,10 @@ update_triple(rdf_db *db, term_t action, triple *t, triple **updated, query *q)
   { triple t2;
 
     if ( !get_graph(a, &t2) )
-      return FALSE;
+      return false;
     if ( t2.graph_id == t->graph_id && t2.line == t->line )
     { *updated = NULL;
-      return TRUE;
+      return true;
     }
 
     tmp.graph_id = t2.graph_id;
@@ -8104,7 +8104,7 @@ update_triple(rdf_db *db, term_t action, triple *t, triple **updated, query *q)
 
   *updated = new;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -8119,19 +8119,19 @@ rdf_update5(term_t subject, term_t predicate, term_t object, term_t src,
 { triple t, *p;
   int indexed = BY_SPO;
   rdf_db *db = rdf_current_db();
-  int rc = TRUE;
+  int rc = true;
   size_t count;
   triple_walker tw;
   triple_buffer matches;
   query *q = open_query(db);
 
-  if ( !q ) return FALSE;
+  if ( !q ) return false;
   memset(&t, 0, sizeof(t));
 
   if ( !get_src(src, &t) ||
        !get_triple(db, subject, predicate, object, &t, q) )
   { close_query(q);
-    return FALSE;
+    return false;
   }
 
   init_triple_buffer(&matches);
@@ -8153,7 +8153,7 @@ rdf_update5(term_t subject, term_t predicate, term_t object, term_t src,
     for(tp=matches.base; tp<matches.top; tp++)
     { new = NULL;
       if ( !update_triple(db, action, *tp, &new, q) )
-      { rc = FALSE;
+      { rc = false;
 	free_triple_buffer(&replacements);
 	goto out;
       }
@@ -8172,7 +8172,7 @@ out:
   free_triple_buffer(&matches);
   free_unallocated_triple(db, &t);
 
-  return (rc && count > 0) ? TRUE : FALSE;
+  return (rc && count > 0) ? true : false;
 }
 
 
@@ -8193,20 +8193,20 @@ rdf_retractall4(term_t subject, term_t predicate, term_t object, term_t src)
   memset(&t, 0, sizeof(t));
   switch( get_partial_triple(db, subject, predicate, object, src, &t) )
   { case 0:				/* no such predicate */
-      return TRUE;
+      return true;
     case -1:				/* error */
-      return FALSE;
+      return false;
   }
 
   if ( t.graph_id )		/* speedup for rdf_retractall(_,_,_,DB) */
   { graph *gr = existing_graph(db, ID_ATOM(t.graph_id));
 
     if ( !gr || gr->triple_count == 0 )
-      return TRUE;
+      return true;
   }
 
   if ( !(q = open_query(db)) )
-    return FALSE;
+    return false;
   init_triple_buffer(&buf);
   init_triple_walker(&tw, db, &t, t.indexed);
   while((p=next_triple(&tw)))
@@ -8231,7 +8231,7 @@ rdf_retractall4(term_t subject, term_t predicate, term_t object, term_t src)
   free_triple_buffer(&buf);
 
 
-  return TRUE;
+  return true;
 }
 
 
@@ -8268,7 +8268,7 @@ do_broadcast(term_t term, long mask)
 	continue;
 
       if ( !(qid = PL_open_query(NULL, PL_Q_CATCH_EXCEPTION, cb->pred, term)) )
-	return FALSE;
+	return false;
       if ( !PL_next_solution(qid) && (ex = PL_exception(qid)) )
       { term_t av;
 
@@ -8280,14 +8280,14 @@ do_broadcast(term_t term, long mask)
 	  PL_call_predicate(NULL, PL_Q_NORMAL,
 			    PL_predicate("print_message", 2, "user"),
 			    av);
-	return FALSE;
+	return false;
       } else
       { PL_close_query(qid);
       }
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -8299,7 +8299,7 @@ rdf_is_broadcasting(broadcast_id id)
 
 int
 rdf_broadcast(broadcast_id id, void *a1, void *a2)
-{ int rc = TRUE;
+{ int rc = true;
 
   if ( (joined_mask & id) )
   { fid_t fid;
@@ -8308,7 +8308,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 
     if ( !(fid = PL_open_foreign_frame()) ||
 	 !(term = PL_new_term_ref()) )
-      return FALSE;
+      return false;
 
     switch(id)
     { case EV_ASSERT:
@@ -8327,7 +8327,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !unify_object(tmp+2, t) ||
 	     !unify_graph(tmp+3, t) ||
 	     !PL_cons_functor_v(term, funct, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_UPDATE:
@@ -8343,7 +8343,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_atom(tmp+1, t->predicate.r->name) ||
 	     !unify_object(tmp+2, t) ||
 	     !unify_graph(tmp+3, t) )
-	  return FALSE;
+	  return false;
 
 	if ( t->subject_id != new->subject_id )
 	{ action = FUNCTOR_subject1;
@@ -8358,13 +8358,13 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	{ action = FUNCTOR_graph1;
 	  rc = unify_graph(a, new);
 	} else
-	{ return TRUE;			/* no change */
+	{ return true;			/* no change */
 	}
 
         if ( !rc ||
 	     !PL_cons_functor_v(tmp+4, action, a) ||
 	     !PL_cons_functor_v(term, FUNCTOR_update5, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_NEW_LITERAL:
@@ -8374,7 +8374,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !unify_literal(tmp, lit) ||
 	     !PL_cons_functor_v(term, FUNCTOR_new_literal1, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_OLD_LITERAL:
@@ -8384,7 +8384,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !unify_literal(tmp, lit) ||
 	     !PL_cons_functor_v(term, FUNCTOR_old_literal1, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_LOAD:
@@ -8396,7 +8396,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_term(tmp+0, be) ||		/* begin/end(graphs) */
 	     !PL_put_term(tmp+1, ctx) ||
 	     !PL_cons_functor_v(term, FUNCTOR_load2, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_TRANSACTION:
@@ -8408,7 +8408,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_term(tmp+0, be) ||		/* begin/end */
 	     !PL_put_term(tmp+1, ctx) ||
 	     !PL_cons_functor_v(term, FUNCTOR_transaction2, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       case EV_RESET:
@@ -8422,7 +8422,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !(PL_put_atom(tmp, g->name)) ||
 	     !PL_cons_functor_v(term, FUNCTOR_create_graph1, tmp) )
-	  return FALSE;
+	  return false;
 	break;
       }
       default:
@@ -8449,7 +8449,7 @@ rdf_monitor(term_t goal, term_t mask)
   if ( !PL_strip_module(goal, &m, goal) ||
        !PL_get_atom_ex(goal, &name) ||
        !PL_get_long_ex(mask, &msk) )
-    return FALSE;
+    return false;
 
   p = PL_pred(PL_new_functor(name, 1), m);
 
@@ -8463,7 +8463,7 @@ rdf_monitor(term_t goal, term_t mask)
 	joined_mask |= cb2->mask;
       DEBUG(2, Sdprintf("Set mask to 0x%zx\n", joined_mask));
 
-      return TRUE;
+      return true;
     }
   }
 
@@ -8479,7 +8479,7 @@ rdf_monitor(term_t goal, term_t mask)
   }
   joined_mask |= msk;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -8491,9 +8491,9 @@ rdf_set_predicate(term_t pred, term_t option)
   query *q = open_query(db);
   int rc;
 
-  if ( !q ) return FALSE;
+  if ( !q ) return false;
   if ( !get_predicate(db, pred, &p, q) )
-  { rc = FALSE;
+  { rc = false;
     goto out;
   }
 
@@ -8501,7 +8501,7 @@ rdf_set_predicate(term_t pred, term_t option)
   { int val;
 
     if ( !get_bool_arg_ex(1, option, &val) )
-    { rc = FALSE;
+    { rc = false;
       goto out;
     }
 
@@ -8510,7 +8510,7 @@ rdf_set_predicate(term_t pred, term_t option)
     else
       p->inverse_of = NULL;
 
-    rc = TRUE;
+    rc = true;
   } else if ( PL_is_functor(option, FUNCTOR_inverse_of1) )
   { term_t a = PL_new_term_ref();
     predicate *i;
@@ -8523,23 +8523,23 @@ rdf_set_predicate(term_t pred, term_t option)
       }
     } else
     { if ( !get_predicate(db, a, &i, q) )
-      { rc = FALSE;
+      { rc = false;
 	goto out;
       }
 
       p->inverse_of = i;
       i->inverse_of = p;
     }
-    rc = TRUE;
+    rc = true;
   } else if ( PL_is_functor(option, FUNCTOR_transitive1) )
   { int val;
 
     if ( !get_bool_arg_ex(1, option, &val) )
-      return FALSE;
+      return false;
 
     p->transitive = val;
 
-    rc = TRUE;
+    rc = true;
   } else
     rc = PL_type_error("predicate_option", option);
 
@@ -8557,13 +8557,13 @@ unify_predicate_property(rdf_db *db, predicate *p, term_t option,
 			 functor_t f, query *q)
 { if ( f == FUNCTOR_symmetric1 )
     return PL_unify_term(option, PL_FUNCTOR, f,
-			 PL_BOOL, p->inverse_of == p ? TRUE : FALSE);
+			 PL_BOOL, p->inverse_of == p ? true : false);
   else if ( f == FUNCTOR_inverse_of1 )
   { if ( p->inverse_of )
       return PL_unify_term(option, PL_FUNCTOR, f,
 			   PL_ATOM, p->inverse_of->name);
     else
-      return FALSE;
+      return false;
   } else if ( f == FUNCTOR_transitive1 )
   { return PL_unify_term(option, PL_FUNCTOR, f,
 			 PL_BOOL, p->transitive);
@@ -8584,7 +8584,7 @@ unify_predicate_property(rdf_db *db, predicate *p, term_t option,
 		 PL_FLOAT, object_branch_factor(db, p, q, DISTINCT_SUB));
   } else
   { assert(0);
-    return FALSE;
+    return false;
   }
 }
 
@@ -8612,7 +8612,7 @@ rdf_current_predicate(term_t name, control_t h)
       } else if ( PL_get_atom(name, &a) )
       { return existing_predicate(db, a) != NULL;
       } else if ( PL_is_functor(name, FUNCTOR_literal1) )
-      { return FALSE;
+      { return false;
       }
 
       return PL_type_error("atom", name);
@@ -8622,10 +8622,10 @@ rdf_current_predicate(term_t name, control_t h)
     case PL_PRUNED:
       ep = PL_foreign_context_address(h);
       rdf_free(db, ep, sizeof(*ep));
-      return TRUE;
+      return true;
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 
 next:
@@ -8639,13 +8639,13 @@ next:
   if ( !PL_unify_atom(name, p->name) )
   { fail:
     rdf_free(db, ep, sizeof(*ep));
-    return FALSE;
+    return false;
   }
 
   if ( !(ep->p = p->next) )
   { if ( ++ep->i >= db->predicates.bucket_count )
     { rdf_free(db, ep, sizeof(*ep));
-      return TRUE;
+      return true;
     }
   }
   PL_retry_address(ep);
@@ -8678,12 +8678,12 @@ rdf_predicate_property(term_t pred, term_t option, control_t h)
       int rc;
 
       if ( !(q = open_query(db)) )
-	return FALSE;
+	return false;
       if ( PL_is_variable(option) )
       { q->state.predprop.prop = 0;
 	if ( !get_predicate(db, pred, &q->state.predprop.pred, q) )
 	{ close_query(q);
-	  return FALSE;
+	  return false;
 	}
 	goto redo;
       } else if ( PL_get_functor(option, &f) )
@@ -8692,7 +8692,7 @@ rdf_predicate_property(term_t pred, term_t option, control_t h)
 	for(n=0; predicate_key[n]; n++)
 	{ if ( predicate_key[n] == f )
 	  { if ( !get_predicate(db, pred, &p, q) )
-	      return FALSE;
+	      return false;
 	    rc = unify_predicate_property(db, p, option, f, q);
 	    goto out;
 	  }
@@ -8716,17 +8716,17 @@ rdf_predicate_property(term_t pred, term_t option, control_t h)
 	{ q->state.predprop.prop++;
 	  if ( predicate_key[q->state.predprop.prop] )
 	    PL_retry_address(q);
-	  return TRUE;
+	  return true;
 	}
       }
-      return FALSE;
+      return false;
     case PL_PRUNED:
       q = PL_foreign_context_address(h);
       close_query(q);
-      return TRUE;
+      return true;
     default:
       assert(0);
-      return TRUE;
+      return true;
   }
 }
 
@@ -8806,18 +8806,18 @@ in_agenda(agenda *a, atom_t resource)
 
     for( ; v; v = v->hash_link )
     { if ( v->resource == resource )
-	return TRUE;
+	return true;
     }
   } else
   { v = a->head;
 
     for( ; v; v = v->next )
     { if ( v->resource == resource )
-	return TRUE;
+	return true;
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -8862,7 +8862,7 @@ static int
 can_reach_target(rdf_db *db, agenda *a, query *q)
 { triple_walker tw;
   int indexed = a->pattern.indexed;
-  int rc = FALSE;
+  int rc = false;
   triple *p;
 
   if ( indexed & BY_S )			/* subj ---> */
@@ -8876,7 +8876,7 @@ can_reach_target(rdf_db *db, agenda *a, query *q)
   init_triple_walker(&tw, db, &a->pattern, indexed);
   while((p=next_triple(&tw)))
   { if ( match_triples(db, p, &a->pattern, q, MATCH_SUBPROPERTY) )
-    { rc = TRUE;
+    { rc = true;
       break;
     }
   }
@@ -8956,13 +8956,13 @@ bf_expand(rdf_db *db, agenda *a, atom_t resource, uintptr_t d, query *q)
 static int
 peek_agenda(rdf_db *db, agenda *a)
 { if ( a->to_return )
-    return TRUE;
+    return true;
 
   while( a->to_expand )
   { uintptr_t next_d = a->to_expand->distance+1;
 
     if ( next_d > a->max_d )
-      return FALSE;
+      return false;
 
     a->to_return = bf_expand(db, a,
 			     a->to_expand->resource,
@@ -8971,10 +8971,10 @@ peek_agenda(rdf_db *db, agenda *a)
     a->to_expand = a->to_expand->next;
 
     if ( a->to_return )
-      return TRUE;
+      return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -9012,7 +9012,7 @@ directly_attached(term_t pred, term_t from, term_t to)
 { if ( PL_is_atom(pred) && PL_is_atom(from) )
     return PL_unify(to, from);
 
-  return FALSE;
+  return false;
 }
 
 
@@ -9021,7 +9021,7 @@ unify_distance(term_t d, uintptr_t dist)
 { if ( d )
     return PL_unify_integer(d, dist);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -9037,13 +9037,13 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
     { visited *v;
       agenda *a;
       term_t target_term;
-      int is_det = FALSE;
+      int is_det = false;
 
       if ( PL_is_variable(pred) )
 	return PL_instantiation_error(pred);
 
       if ( !(q = open_query(db)) )
-	return FALSE;
+	return false;
       a = &q->state.tr_search;
       memset(a, 0, sizeof(*a));
       a->query = q;
@@ -9057,7 +9057,7 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
 	} else
 	{ if ( !PL_get_long_ex(max_d, &md) || md < 0 )
 	  { close_query(q);
-	    return FALSE;
+	    return false;
 	  }
 	  a->max_d = md;
 	}
@@ -9074,13 +9074,13 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
 	  }
 	  case -1:
 	  { close_query(q);
-	    return FALSE;
+	    return false;
 	  }
 	}
 	is_det = PL_is_ground(obj);
 	if ( a->pattern.object_is_literal )
 	{ close_query(q);
-	  return FALSE;			/* rdf_reachable(literal(...),?,?) */
+	  return false;			/* rdf_reachable(literal(...),?,?) */
 	}
 	target_term = obj;
       } else if ( !PL_is_variable(obj) )	/* obj .... subj */
@@ -9091,12 +9091,12 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
 	  }
 	  case -1:
 	  { close_query(q);
-	    return FALSE;
+	    return false;
 	  }
 	}
 	if ( a->pattern.object_is_literal )
 	{ close_query(q);
-	  return FALSE;			/* rdf_reachable(-,+,literal(...)) */
+	  return false;			/* rdf_reachable(-,+,literal(...)) */
 	}
 	target_term = subj;
       } else
@@ -9123,12 +9123,12 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
 	      PL_retry_address(a);
 
 	    empty_agenda(db, a);
-	    return TRUE;
+	    return true;
 	  }
 	}
       }
       empty_agenda(db, a);
-      return FALSE;
+      return false;
     }
     case PL_REDO:
     { agenda *a = PL_foreign_context_address(h);
@@ -9147,13 +9147,13 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
 	  { PL_retry_address(a);
 	  } else
 	  { empty_agenda(db, a);
-	    return TRUE;
+	    return true;
 	  }
 	}
       }
 
       empty_agenda(db, a);
-      return FALSE;
+      return false;
     }
     case PL_PRUNED:
     { agenda *a = PL_foreign_context_address(h);
@@ -9161,11 +9161,11 @@ rdf_reachable(term_t subj, term_t pred, term_t obj,
       DEBUG(9, Sdprintf("Cutted; agenda = %p\n", a));
 
       empty_agenda(db, a);
-      return TRUE;
+      return true;
     }
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 }
 
@@ -9204,14 +9204,14 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
     term_t a = PL_new_term_ref();
 
     if ( !PL_unify_functor(key, FUNCTOR_indexed16) )
-      return FALSE;
+      return false;
     for(i=0; i<16; i++)
     { if ( !PL_get_arg(i+1, key, a) ||
 	   !PL_unify_integer(a, db->indexed[i]) )
-	return FALSE;
+	return false;
     }
 
-    return TRUE;
+    return true;
   } else if ( f == FUNCTOR_hash_quality1 )
   { term_t tail, list = PL_new_term_ref();
     term_t head = PL_new_term_ref();
@@ -9220,7 +9220,7 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
     int i;
 
     if ( !PL_unify_functor(key, FUNCTOR_hash_quality1) )
-      return FALSE;
+      return false;
     _PL_get_arg(1, key, list);
     tail = PL_copy_term_ref(list);
 
@@ -9234,7 +9234,7 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
 				   MSB(db->hash[i].bucket_count_epoch)) ||
 	     !PL_cons_functor_v(tmp, FUNCTOR_hash4, av) ||
 	     !PL_unify(head, tmp) )
-	  return FALSE;
+	  return false;
       }
     }
 
@@ -9242,8 +9242,8 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
   } else if ( f == FUNCTOR_searched_nodes1 )
   { v = db->agenda_created;
   } else if ( f == FUNCTOR_duplicates1 )
-  { if ( db->duplicates_up_to_date == FALSE )
-      return FALSE;
+  { if ( db->duplicates_up_to_date == false )
+      return false;
     v = db->duplicates;
   } else if ( f == FUNCTOR_lingering1 )
   { v = db->lingering;
@@ -9256,7 +9256,7 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
 
     _PL_get_arg(1, key, a);
     if ( !PL_get_atom_ex(a, &name) )
-      return FALSE;
+      return false;
     if ( (src = existing_graph(db, name)) )
       v = src->triple_count;
     else
@@ -9273,7 +9273,7 @@ unify_statistics(rdf_db *db, term_t key, functor_t f)
 			   PL_FLOAT, (double)db->gc.time);	/* time spent */
   } else
   { assert(0);
-    return FALSE;
+    return false;
   }
 
   return PL_unify_term(key, PL_FUNCTOR, f, PL_INT64, v);
@@ -9308,10 +9308,10 @@ rdf_statistics(term_t key, control_t h)
       if ( keys[n] )
 	PL_retry(n);
     case PL_PRUNED:
-      return TRUE;
+      return true;
     default:
       assert(0);
-      return TRUE;
+      return true;
   }
 }
 
@@ -9329,7 +9329,7 @@ rdf_generation(term_t t)
   query *q = open_query(db);
   int rc;
 
-  if ( !q ) return FALSE;
+  if ( !q ) return false;
   if ( q->tr_gen > q->stack->tr_gen_base )
   { assert(q->tr_gen < q->stack->tr_gen_max);
 
@@ -9357,7 +9357,7 @@ rdf_snapshot(term_t t)
   snapshot *s = new_snapshot(db);
 
   if ( !s )
-    return FALSE;
+    return false;
   return unify_snapshot(t, s);
 }
 
@@ -9382,17 +9382,17 @@ get_index_name(term_t t, int *index)
   char *s;
 
   if ( !PL_get_chars(t, &s, CVT_ATOM|CVT_EXCEPTION) )
-    return FALSE;
+    return false;
 
   for(i=1; i<INDEX_TABLES; i++)
   { if ( strcmp(s, col_name[i]) == 0 )
     { *index = i;
-      return TRUE;
+      return true;
     }
   }
 
   PL_domain_error("index", t);
-  return FALSE;
+  return false;
 }
 
 
@@ -9408,20 +9408,20 @@ rdf_set(term_t what)
 
     _PL_get_arg(1, what, arg);
     if ( !get_index_name(arg, &index) )
-      return FALSE;
+      return false;
 
     _PL_get_arg(3, what, arg);
     if ( !PL_get_integer_ex(arg, &value) )
-      return FALSE;
+      return false;
 
     _PL_get_arg(2, what, arg);
     if ( !PL_get_atom_ex(arg, &param) )
-      return FALSE;
+      return false;
 
     if ( param == ATOM_size )
     { if ( size_triple_hash(db, index, value) )
       { db->hash[index].user_size = MSB(value);
-	return TRUE;
+	return true;
       }
       if ( value <= 0 || MSB(value) >= MAX_TBLOCKS )
 	return PL_domain_error("hash_size", arg);
@@ -9439,7 +9439,7 @@ rdf_set(term_t what)
     } else
       return PL_domain_error("rdf_hash_parameter", arg);
 
-    return TRUE;
+    return true;
   }
 
   return PL_type_error("rdf_setting", what);
@@ -9495,11 +9495,11 @@ rdf_warm_indexes(term_t indexes)
       return 0;
   }
   if ( !PL_get_nil_ex(tail) )
-    return FALSE;
+    return false;
 
   create_triple_hashes(db, ic, il);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -9509,7 +9509,7 @@ pl_empty_prefix_table(void)
 
   empty_prefix_table(db);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -9525,7 +9525,7 @@ erase_triples(rdf_db *db)
   for(t=fetch_triple(db, db->by_none.head); t; t=n)
   { n = triple_follow_hash(db, t, ICOL(BY_NONE));
 
-    free_triple(db, t, FALSE);		/* ? */
+    free_triple(db, t, false);		/* ? */
   }
   db->by_none.head = db->by_none.tail = 0;
 
@@ -9619,9 +9619,9 @@ rdf_reset_db(void)
   query *q;
   int rc;
 
-  db->resetting = TRUE;
+  db->resetting = true;
   if ( !(q = open_query(db)) )
-    return FALSE;
+    return false;
 
   if ( q->depth > 0 || q->transaction )
   { close_query(q);
@@ -9630,11 +9630,11 @@ rdf_reset_db(void)
   }
 
   if ( !rdf_broadcast(EV_RESET, NULL, NULL) )
-    return FALSE;
+    return false;
 
   rc = reset_db(db);
   close_query(q);
-  db->resetting = FALSE;
+  db->resetting = false;
 
   return rc;
 }
@@ -9645,9 +9645,9 @@ rdf_delete_snapshot(term_t t)
 { snapshot *ss;
   int rc;
 
-  if ( (rc=get_snapshot(t, &ss)) == TRUE )
+  if ( (rc=get_snapshot(t, &ss)) == true )
   { if ( free_snapshot(ss) )
-      return TRUE;
+      return true;
     rc = -1;
   }
 
@@ -9668,7 +9668,7 @@ rdf_checks_literal_references(term_t l)
 
   memset(&p, 0, sizeof(p));
   if ( !get_partial_triple(db, var, var, l, 0, &p) )
-    return FALSE;
+    return false;
   assert(p.object_is_literal);
 
   init_triple_walker(&tw, db, &p, BY_O);
@@ -9690,10 +9690,10 @@ rdf_checks_literal_references(term_t l)
       Sdprintf("\n");
     }
 
-    return FALSE;
+    return false;
   }
 
-  return TRUE;
+  return true;
 }
 #endif
 
@@ -9724,7 +9724,7 @@ match_label(term_t how, term_t search, term_t label)
   if ( !PL_get_atom_ex(how, &h) ||
        !get_text_ex(search, &f) ||
        !get_text_ex(label, &l) )
-    return FALSE;
+    return false;
 
   if ( h == ATOM_exact )
     type = STR_MATCH_ICASE;
@@ -9751,7 +9751,7 @@ lang_matches(term_t lang, term_t pattern)
 
   if ( !PL_get_atom_ex(lang, &l) ||
        !PL_get_atom_ex(pattern, &p) )
-    return FALSE;
+    return false;
 
   return atom_lang_matches(l, p);
 }
@@ -9787,7 +9787,7 @@ rdf_compare(term_t dif, term_t a, term_t b)
 
     rc = PL_unify_atom(dif, ad);
   } else
-  { rc = FALSE;
+  { rc = false;
   }
 
   free_unallocated_triple(db, &ta);
@@ -9808,9 +9808,9 @@ rdf_is_bnode(term_t t)
 
   if ( PL_get_nchars(t, &len, &s, CVT_ATOM) &&
        s[0] == '_' && (s[1] == ':' || s[1] == '_') )
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 

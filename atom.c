@@ -58,14 +58,14 @@ int
 fetch_atom_text(atom_t atom, text *txt)
 { if ( (txt->a = (const charA*)PL_atom_nchars(atom, &txt->length)) )
   { txt->w = NULL;
-    return TRUE;
+    return true;
   }
   if ( (txt->w = (const charW*)PL_atom_wchars(atom, &txt->length)) )
   { txt->a = NULL;
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -78,7 +78,7 @@ fetch(const text *txt, int i)
 int
 fill_atom_info(atom_info *info)
 { if ( !info->resolved )
-  { info->resolved = TRUE;
+  { info->resolved = true;
 
     if ( !(info->rc=fetch_atom_text(info->handle, &info->text)) )
     { info->text.a = NULL;
@@ -371,22 +371,22 @@ matchA(int how, const charA *f, const charA *l)
   { case STR_MATCH_ICASE:
     { for( ; *l && *f; l++, f++ )
       { if ( cmp_pointA(*l) != cmp_pointA(*f) )
-	  return FALSE;
+	  return false;
       }
       if ( *l == '\0' && *f == '\0' )
-	return TRUE;
+	return true;
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_PREFIX:
     { for( ; *l && *f; l++, f++ )
       { if ( cmp_pointA(*l) != cmp_pointA(*f) )
-	  return FALSE;
+	  return false;
       }
       if ( *f == '\0' )
-	return TRUE;
+	return true;
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_SUBSTRING:		/* use Boyle-More! */
     { const charA *h;
@@ -398,12 +398,12 @@ matchA(int how, const charA *f, const charA *l)
 	    break;
 	}
 	if ( *f == '\0' )
-	  return TRUE;
+	  return true;
 	if ( *h == '\0' )
-	  return FALSE;
+	  return false;
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_WORD:
     { const charA *h;
@@ -416,13 +416,13 @@ matchA(int how, const charA *f, const charA *l)
 	}
 	if ( *f == '\0' )
 	{ if ( *l == '\0' || !iswalnum(*l) )
-	    return TRUE;
+	    return true;
 	}
 	if ( *l == '\0' )
-	  return FALSE;
+	  return false;
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_LIKE:		/* SeRQL like: * --> wildcart */
     { typedef struct chp { const charA *pattern;
@@ -435,7 +435,7 @@ matchA(int how, const charA *f, const charA *l)
 	{ f++;
 
 	  if ( *f == '\0' )		/* foo* */
-	    return TRUE;
+	    return true;
 
 	search_like:
 	  while ( *l && cmp_pointA(*l) != cmp_pointA(*f) )
@@ -445,7 +445,7 @@ matchA(int how, const charA *f, const charA *l)
 	  { if ( chn >= MAX_LIKE_CHOICES )
 	    { Sdprintf("rdf_db: too many * in `like' expression (>%d)",
 		       MAX_LIKE_CHOICES);
-	      return FALSE;
+	      return false;
 	    }
 	    chps[chn].pattern = f;
 	    chps[chn].label   = l+1;
@@ -461,7 +461,7 @@ matchA(int how, const charA *f, const charA *l)
       }
       if ( *l == '\0' && (*f == '\0' ||
 			 (*f == '*' && f[1] == '\0')) )
-	return TRUE;
+	return true;
 
 retry_like:
       if ( chn > 0 )
@@ -471,11 +471,11 @@ retry_like:
 	goto search_like;
       }
 
-      return FALSE;
+      return false;
     }
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 }
 
@@ -500,7 +500,7 @@ match_atoms(int how, atom_t search, atom_t label)
 
   if ( !fetch_atom_text(label, &l) ||
        !fetch_atom_text(search, &f) )
-    return FALSE;			/* error? */
+    return false;			/* error? */
 
   return match_text(how, &f, &l);
 }
@@ -509,7 +509,7 @@ match_atoms(int how, atom_t search, atom_t label)
 int
 match_text(int how, text *f, text *l)
 { if ( f->length == 0 )
-    return TRUE;
+    return true;
 
   if ( f->a && l->a )
     return matchA(how, f->a, l->a);
@@ -521,13 +521,13 @@ match_text(int how, text *f, text *l)
 
 	for(i=0; i<l->length; i++ )
 	{ if ( cmp_point(fetch(l, i)) != cmp_point(fetch(f, i)) )
-	    return FALSE;
+	    return false;
 	}
 
-        return TRUE;
+        return true;
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_PREFIX:
     { if ( f->length <= l->length )
@@ -535,13 +535,13 @@ match_text(int how, text *f, text *l)
 
 	for(i=0; i<f->length; i++ )
 	{ if ( cmp_point(fetch(l, i)) != cmp_point(fetch(f, i)) )
-	    return FALSE;
+	    return false;
 	}
 
-	return TRUE;
+	return true;
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_SUBSTRING:		/* use Boyle-More! */
     { if ( f->length <= l->length )
@@ -552,13 +552,13 @@ match_text(int how, text *f, text *l)
 	  { if ( cmp_point(fetch(l, i+s)) != cmp_point(fetch(f, i)) )
 	      goto snext;
 	  }
-	  return TRUE;
+	  return true;
 
 	snext:;
 	}
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_WORD:
     { if ( f->length <= l->length )
@@ -570,13 +570,13 @@ match_text(int how, text *f, text *l)
 	      goto wnext;
 	  }
 	  if ( i+s == l->length || !iswalnum(fetch(l,i+s)) )
-	    return TRUE;
+	    return true;
 
 	wnext:;
 	}
       }
 
-      return FALSE;
+      return false;
     }
     case STR_MATCH_LIKE:		/* SeRQL like: * --> wildcart */
     { unsigned int ip, il;
@@ -591,7 +591,7 @@ match_text(int how, text *f, text *l)
 	{ ip++;
 
 	  if ( ip == f->length )		/* foo* */
-	    return TRUE;
+	    return true;
 
 	search_like:
 	  while ( il < l->length &&
@@ -602,7 +602,7 @@ match_text(int how, text *f, text *l)
 	  { if ( chn >= MAX_LIKE_CHOICES )
 	    { Sdprintf("rdf_db: too many * in `like' expression (>%d)",
 		       MAX_LIKE_CHOICES);
-	      return FALSE;
+	      return false;
 	    }
 	    chps[chn].ip = ip;
 	    chps[chn].il = il+1;
@@ -618,7 +618,7 @@ match_text(int how, text *f, text *l)
       }
       if ( il == l->length && (ip == f->length ||
 			      (fetch(f,ip) == '*' && ip+1 == f->length)) )
-	return TRUE;
+	return true;
 
 retry_like:
       if ( chn > 0 )
@@ -628,11 +628,11 @@ retry_like:
 	goto search_like;
       }
 
-      return FALSE;
+      return false;
     }
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 }
 
@@ -665,10 +665,10 @@ create_chp(lang_state *s)
     cp->patp = s->ip+2;
     s->choice_count++;
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -682,12 +682,12 @@ next_choice(lang_state *s)
     { if ( fetch(&s->l, il) == '-' )
       { cp->langp = s->il = il+1;
 	s->ip = cp->patp;
-	return TRUE;
+	return true;
       }
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -700,7 +700,7 @@ atom_lang_matches(atom_t lang, atom_t pattern)
   int cl, cp;
 
   if ( lang == pattern )		/* exact match */
-    return TRUE;
+    return true;
 
   if ( !ATOM_ )
   { ATOM_ = PL_new_atom("");
@@ -708,23 +708,23 @@ atom_lang_matches(atom_t lang, atom_t pattern)
   }
 
   if ( lang == ATOM_ )			/* no language */
-    return FALSE;
+    return false;
   if ( pattern == ATOM_star )		/* Everything matches "*" */
-    return TRUE;
+    return true;
 
   if ( !fetch_atom_text(lang, &s.l) ||
        !fetch_atom_text(pattern, &s.p) )
-    return FALSE;			/* exception? */
+    return false;			/* exception? */
 
   s.il=0; s.ip=0;
   for(;; s.ip++, s.il++)
   { if ( s.ip == s.p.length )
-      return TRUE;
+      return true;
     if ( s.il == s.l.length )
     { if ( fetch(&s.p, s.ip) == '*' )
-	return TRUE;
+	return true;
       if ( !next_choice(&s) )
-	return FALSE;
+	return false;
     }
 
     cl = fetch(&s.l, s.il);
@@ -736,15 +736,15 @@ atom_lang_matches(atom_t lang, atom_t pattern)
 
     if ( cp == '*' )
     { if ( s.ip+1 == s.p.length )
-	return TRUE;
+	return true;
       if ( (s.ip == 0 || fetch(&s.p, s.ip-1) == '-') &&
 	   fetch(&s.p, s.ip+1) == '-' )
       { if ( !create_chp(&s) )
-	  return FALSE;
+	  return false;
       }
     }
 
     if ( !next_choice(&s) )
-      return FALSE;
+      return false;
   }
 }

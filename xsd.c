@@ -61,7 +61,7 @@ static xsd_type xsd_types[] =
 void
 xsd_init(void)
 { xsd_type *t;
-  static int done = FALSE;
+  static int done = false;
 
   if ( done )
     return;
@@ -69,7 +69,7 @@ xsd_init(void)
   for(t=xsd_types; t->url; t++)
     t->url_atom = PL_new_atom(t->url);
 
-  done = TRUE;
+  done = true;
 }
 
 

@@ -51,7 +51,7 @@ init_resource_hash(resource_db *rdb)
   rdb->hash.bucket_count_epoch = count;
   rdb->hash.count              = 0;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -112,7 +112,7 @@ resize_resource_table(resource_db *rdb)
   DEBUG(1, Sdprintf("Resized resource table to %ld\n",
 		    (long)rdb->hash.bucket_count));
 
-  return TRUE;
+  return true;
 }
 
 
@@ -121,7 +121,7 @@ init_resource_db(rdf_db *db, resource_db *rdb)
 { rdb->db = db;
   init_resource_hash(rdb);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -273,10 +273,10 @@ rdf_resource(term_t r, control_t h)
 	if ( (r=existing_resource(&db->resources, name)) &&
 	     r->references > 0
 	   )
-	  return TRUE;
-	return FALSE;
+	  return true;
+	return false;
       } else if ( PL_is_functor(r, FUNCTOR_literal1) )
-	return FALSE;
+	return false;
 
       return PL_type_error("atom", r);
     }
@@ -286,10 +286,10 @@ rdf_resource(term_t r, control_t h)
     case PL_PRUNED:
       state = PL_foreign_context_address(h);
       rdf_free(db, state, sizeof(*state));
-      return TRUE;
+      return true;
     default:
       assert(0);
-      return FALSE;
+      return false;
   }
 
   for(;;)
@@ -299,7 +299,7 @@ rdf_resource(term_t r, control_t h)
     { if ( state->current->references )
       { if ( !PL_unify_atom(r, state->current->name) )
 	{ PL_free(state);
-	  return FALSE;				/* error */
+	  return false;				/* error */
 	}
 	state->current = state->current->next;
 	PL_retry_address(state);
@@ -310,7 +310,7 @@ rdf_resource(term_t r, control_t h)
     { state->current = state->rdb->hash.blocks[MSB(ce)][ce];
     } else
     { PL_free(state);
-      return FALSE;
+      return false;
     }
   }
 }
@@ -324,11 +324,11 @@ rdf_lookup_resource(term_t r)
   atom_t a;
 
   if ( !PL_get_atom_ex(r, &a) )
-    return FALSE;
+    return false;
 
   lookup_resource(&db->resources, a);
 
-  return TRUE;
+  return true;
 }
 #endif
 
@@ -345,5 +345,5 @@ register_resource_predicates(void)
   PL_register_foreign("rdf_lookup_resource", 1, rdf_lookup_resource, 0);
 #endif
 
-  return TRUE;
+  return true;
 }

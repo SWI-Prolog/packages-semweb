@@ -85,7 +85,7 @@ buffer_triple(triple_buffer *b, triple *t)
 	b->top = b->base + TFAST_SIZE;
 	*b->top++ = t;
       } else
-	return FALSE;
+	return false;
     } else
     { size_t size = (b->max - b->base);
       triple **tmp = PL_malloc_uncollectable(size*2*sizeof(triple*));
@@ -100,11 +100,11 @@ buffer_triple(triple_buffer *b, triple *t)
 	b->max  = b->base + size*2;
 	*b->top++ = t;
       } else
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 

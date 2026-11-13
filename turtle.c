@@ -248,7 +248,7 @@ typedef enum
   NUM_DOUBLE
 } number_type;
 
-#define RES_CONST(uri) { R_RESOURCE, TRUE, {{ uri, 0, {0} }} }
+#define RES_CONST(uri) { R_RESOURCE, true, {{ uri, 0, {0} }} }
 
 #define	RDF_TYPE_INDEX	  0
 #define	RDF_FIRST_INDEX	  1
@@ -318,7 +318,7 @@ growBuffer(string_buffer *b, int c)
       b->end = b->in+FAST_BUF_SIZE;
       *b->in++ = c;
 
-      return TRUE;
+      return true;
     }
   } else
   { size_t sz = b->end - b->buf;
@@ -330,7 +330,7 @@ growBuffer(string_buffer *b, int c)
       b->end = b->in+sz;
       *b->in++ = c;
 
-      return TRUE;
+      return true;
     }
   }
 
@@ -344,7 +344,7 @@ initBuf(string_buffer *b)
   b->in  = b->buf;
   b->end = &b->fast[FAST_BUF_SIZE];
 #ifdef STRING_BUF_DEBUG
-  b->discarded = FALSE;
+  b->discarded = false;
 #endif
 }
 
@@ -353,8 +353,8 @@ static inline void
 discardBuf(string_buffer *b)
 {
 #ifdef STRING_BUF_DEBUG
-  assert(b->discarded == FALSE);
-  b->discarded = TRUE;
+  assert(b->discarded == false);
+  b->discarded = true;
 #endif
   if ( b->buf != b->fast )
     free(b->buf);
@@ -364,7 +364,7 @@ static inline int
 addBuf_wchar(string_buffer *b, int c)
 { if ( b->in < b->end )
   { *b->in++ = c;
-    return TRUE;
+    return true;
   }
 
   return growBuffer(b, c);
@@ -443,22 +443,22 @@ static const short* char_type = &char_type0[1];
 
 static inline int
 is_ws(int c)
-{ return (c < 128 ? (char_type[c] & (WS|EL)) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & (WS|EL)) != 0 : false);
 }
 
 static inline int
 is_eol(int c)
-{ return (c < 128 ? (char_type[c] & EL) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & EL) != 0 : false);
 }
 
 static inline int
 is_digit(int c)
-{ return (c < 128 ? (char_type[c] & DI) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & DI) != 0 : false);
 }
 
 static inline int
 is_scheme_char(int c)
-{ return (c < 128 ? (char_type[c] & (LC|UC)) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & (LC|UC)) != 0 : false);
 }
 
 static inline int
@@ -470,17 +470,17 @@ is_lang_char(int c, int minus)
       return (char_type[c] & (LC|UC|DI));
   }
 
-  return FALSE;
+  return false;
 }
 
 static inline int
 is_local_escape(int c)
-{ return (c < 128 ? (char_type[c] & EC) != 0 : FALSE);
+{ return (c < 128 ? (char_type[c] & EC) != 0 : false);
 }
 
 static inline int
 is_iri_char(int c)
-{ return (c < 128 ? (char_type[c] & NI) == 0 : TRUE);
+{ return (c < 128 ? (char_type[c] & NI) == 0 : true);
 }
 
 static const char hexval0[] =
@@ -520,10 +520,10 @@ init_hash_map(hash_map *hm, int size)
     hm->count = 0;
     hm->size  = size;
 
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -582,7 +582,7 @@ add_hash_map(hash_map *hm, hash_cell *c)
   c->next = hm->entries[key];
   hm->entries[key] = c;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -618,12 +618,12 @@ print_message(turtle_state *ts, term_t ex1, int is_error)
   IOPOS *pos;
 
   if ( PL_exception(0) )		/* pending earlier exception */
-    return FALSE;
+    return false;
 
   ts->error_count++;
   if ( !(ex=PL_new_term_refs(2)) ||
        !PL_put_term(ex+0, ex1) )
-    return FALSE;
+    return false;
 
 					/* create position term */
   if ( (pos=ts->input->position) )
@@ -644,12 +644,12 @@ print_message(turtle_state *ts, term_t ex1, int is_error)
 			  PL_INT, (int)pos->lineno,
 			  PL_INT, linepos,
 			  PL_INT64, charno) )
-      return FALSE;
+      return false;
   }
 
 					/* create error(Format, Pos) */
   if ( !PL_cons_functor_v(ex, FUNCTOR_error2, ex) )
-    return FALSE;
+    return false;
 
   if ( is_error )			/* re-sync after error */
   { for(;;)
@@ -687,7 +687,7 @@ print_message(turtle_state *ts, term_t ex1, int is_error)
 	 PL_put_term(av+1, ex) )
       PL_call_predicate(NULL, PL_Q_PASS_EXCEPTION, print_message2, av);
 
-    return FALSE;
+    return false;
   }
 }
 
@@ -697,26 +697,26 @@ syntax_message(turtle_state *ts, const char *msg, int is_error)
 { term_t ex1;
 
   if ( PL_exception(0) )		/* pending earlier exception */
-    return FALSE;
+    return false;
 
   ts->error_count++;
 
   if ( !(ex1=PL_new_term_ref()) ||
        !PL_unify_term(ex1, PL_FUNCTOR, FUNCTOR_syntax_error1,
 			      PL_CHARS, msg) )
-    return FALSE;
+    return false;
 
   return print_message(ts, ex1, is_error);
 }
 
 static int
 syntax_warning(turtle_state *ts, const char *msg)
-{ return syntax_message(ts, msg, FALSE);
+{ return syntax_message(ts, msg, false);
 }
 
 static int
 syntax_error(turtle_state *ts, const char *msg)
-{ return syntax_message(ts, msg, TRUE);
+{ return syntax_message(ts, msg, true);
 }
 
 
@@ -859,13 +859,13 @@ skip_ws(turtle_state *ts)
     { if ( ts->current_char == '#' )
       { if ( skip_comment_line(ts) )
 	  continue;
-	return FALSE;
+	return false;
       }
 
-      return TRUE;
+      return true;
     }
 
-    return FALSE;
+    return false;
   }
 }
 
@@ -893,7 +893,7 @@ alloc_resource(turtle_state *ts)
   }
 
   if ( (r=malloc(sizeof(*r))) )
-    r->constant = FALSE;
+    r->constant = false;
   else
     PL_resource_error("memory");
 
@@ -939,12 +939,12 @@ static int
 set_atom_resource(resource *r, atom_t handle)
 { if ( r->v.r.handle )
   { if ( r->v.r.handle == handle )
-      return TRUE;
+      return true;
     PL_unregister_atom(r->v.r.handle);
   }
   r->v.r.handle = handle;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1030,10 +1030,10 @@ turtle_existence_error(turtle_state *ts, const char *what, term_t t)
 		     PL_FUNCTOR, FUNCTOR_existence_error2,
 		       PL_CHARS, what,
 		       PL_TERM, t) )
-  { return print_message(ts, ex1, TRUE);
+  { return print_message(ts, ex1, true);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -1051,7 +1051,7 @@ resolve_iri(turtle_state *ts, wchar_t *prefix, wchar_t *local)
 
       if ( PL_unify_wchars(t, PL_ATOM, (size_t)-1, prefix) )
 	turtle_existence_error(ts, "turtle_prefix", t);
-      return FALSE;
+      return false;
     }
   } else if ( ts->empty_prefix )
   { prefix_iri = ts->empty_prefix;
@@ -1060,7 +1060,7 @@ resolve_iri(turtle_state *ts, wchar_t *prefix, wchar_t *local)
 
     if ( PL_unify_wchars(t, PL_ATOM, 0, L"") )
       turtle_existence_error(ts, "turtle_prefix", t);
-    return FALSE;
+    return false;
   }
 
   if ( local )
@@ -1197,7 +1197,7 @@ clear_turtle_parser(turtle_state *ts)
   if ( ts->input )
     rc = PL_release_stream(ts->input);
   else
-    rc = TRUE;
+    rc = true;
 
   set_subject(ts, NULL, NULL);
   set_predicate(ts, NULL, NULL);
@@ -1233,7 +1233,7 @@ set_subject(turtle_state *ts, resource *r, resource **old)
   }
   ts->current_subject = r;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1243,10 +1243,10 @@ set_anon_subject(turtle_state *ts, resource **old)
 
   if ( (r=new_bnode(ts)) )
   { set_subject(ts, r, old);
-    return TRUE;
+    return true;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -1260,7 +1260,7 @@ set_predicate(turtle_state *ts, resource *r, resource **old)
   }
   ts->current_predicate = r;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1275,14 +1275,14 @@ set_format(turtle_state *ts, format fmt)
       case D_TRIG_NO_GRAPH:
       case D_TURTLE:
 	ts->format = fmt;
-	return TRUE;
+	return true;
       default:
 	assert(0);
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1296,7 +1296,7 @@ set_graph(turtle_state *ts, resource *r, resource **old)
   }
   ts->current_graph = r;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1310,7 +1310,7 @@ set_default_graph(turtle_state *ts, resource *r, resource **old)
   }
   ts->default_graph = r;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1325,7 +1325,7 @@ set_empty_prefix(turtle_state *ts, const resource *r)
       free(ts->empty_prefix);
     ts->empty_prefix = d;
 
-    return TRUE;
+    return true;
   }
 
   return PL_resource_error("memory");
@@ -1344,7 +1344,7 @@ init_base_uri(turtle_state *ts)
   ts->base_uri_base_len = s-ts->base_uri;
   ts->base_uri_host_len = url_skip_to_path(ts->base_uri)-ts->base_uri;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1379,7 +1379,7 @@ set_prefix(turtle_state *ts, const wchar_t *prefix, resource *r)
 	free(c->value.s);
       c->value.s = d;
 
-      return TRUE;
+      return true;
     }
 
     return PL_resource_error("memory");
@@ -1455,7 +1455,7 @@ put_resource(turtle_state *ts, term_t t, resource *r)
   }
 
 
-  return FALSE;
+  return false;
 }
 
 
@@ -1470,18 +1470,18 @@ put_object(turtle_state *ts, term_t t, object *o)
       if ( !PL_unify_wchars(av+0, PL_ATOM, (size_t)-1, o->value.l.lang) ||
 	   !PL_unify_wchars(av+1, PL_ATOM, o->value.l.len, o->value.l.string) ||
 	   !PL_cons_functor_v(t, FUNCTOR_lang2, av) )
-	return FALSE;
+	return false;
     } else if ( o->value.l.type )
     { term_t av = PL_new_term_refs(2);
 
       if ( !put_resource(ts, av+0, o->value.l.type) ||
 	   !PL_unify_wchars(av+1, PL_ATOM, o->value.l.len, o->value.l.string) ||
 	   !PL_cons_functor_v(t, FUNCTOR_type2, av) )
-	return FALSE;
+	return false;
     } else
     { PL_put_variable(t);
       if ( !PL_unify_wchars(t, PL_ATOM, o->value.l.len, o->value.l.string) )
-	return FALSE;
+	return false;
     }
 
     return PL_cons_functor_v(t, FUNCTOR_literal1, t);
@@ -1497,7 +1497,7 @@ put_graph(turtle_state *ts, term_t g)
   { IOPOS *pos;
 
     if ( !put_resource(ts, g, cg) )
-      return FALSE;
+      return false;
 
     if ( (pos=ts->input->position) )
     { term_t line;
@@ -1512,9 +1512,9 @@ put_graph(turtle_state *ts, term_t g)
 
       return rc;
     } else
-      return TRUE;
+      return true;
   } else
-  { return TRUE;
+  { return true;
   }
 }
 
@@ -1536,9 +1536,9 @@ got_triple(turtle_state *ts, resource *s, resource *p, object *o)
 	 PL_unify_list(ts->tail, ts->head, ts->tail) &&
 	 PL_unify(ts->head, av+0) )
     { PL_reset_term_refs(av+0);
-      return TRUE;
+      return true;
     } else
-    { return FALSE;
+    { return false;
     }
   } else
   { char sbuf[256];
@@ -1550,7 +1550,7 @@ got_triple(turtle_state *ts, resource *s, resource *p, object *o)
 	     r_name(p, pbuf, sizeof(pbuf)),
 	     o_name(o, obuf, sizeof(obuf)));
 
-    return TRUE;
+    return true;
   }
 }
 
@@ -1707,14 +1707,14 @@ read_hex(turtle_state *ts, int count, int *cp)
       else
 	return syntax_error(ts, "Illegal UCHAR");
     } else
-      return FALSE;
+      return false;
   }
 
   if ( c > 0x10ffff )
     return syntax_error(ts, "Illegal UCHAR");
 
   *cp = (int)c;
-  return TRUE;
+  return true;
 }
 
 
@@ -1731,7 +1731,7 @@ read_uchar(turtle_state *ts, int *cp)
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -1751,7 +1751,7 @@ read_plx(turtle_state *ts, string_buffer *b)
       addBuf(b, h1);
       addBuf(b, h2);
 
-      return TRUE;
+      return true;
     }
 
     return syntax_error(ts, "Illegal %XX escape");
@@ -1759,13 +1759,13 @@ read_plx(turtle_state *ts, string_buffer *b)
   { if ( next(ts) && is_local_escape(ts->current_char) )
     { addBuf(b, ts->current_char);
 
-      return TRUE;
+      return true;
     }
 
     return syntax_error(ts, "Illegal \\-escape in local name");
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -1779,7 +1779,7 @@ read_iri_ref(turtle_state *ts)
   { int c;
 
     if ( !next(ts) )
-      return FALSE;
+      return false;
     c = ts->current_char;
 
     if ( is_iri_char(c) )
@@ -1840,10 +1840,10 @@ read_pn_prefix(turtle_state *ts, string_buffer *b)
       }
 
       addBuf(b, EOS);
-      return TRUE;
+      return true;
     } else
     { discardBuf(b);
-      return FALSE;
+      return false;
     }
   }
 }
@@ -1866,7 +1866,7 @@ read_pn_local(turtle_state *ts, string_buffer *b)
   { initBuf(b);
     if ( !read_plx(ts, b) )
     { discardBuf(b);
-      return FALSE;
+      return false;
     }
   } else
   { return syntax_error(ts, "PN_LOCAL expected");
@@ -1881,7 +1881,7 @@ read_pn_local(turtle_state *ts, string_buffer *b)
       }
       if ( starts_plx(ts->current_char) )
       { if ( !read_plx(ts, b) )
-	  return FALSE;
+	  return false;
 	continue;
       }
       if ( ts->current_char == '.' )
@@ -1894,9 +1894,9 @@ read_pn_local(turtle_state *ts, string_buffer *b)
       }
 
       addBuf(b, EOS);
-      return TRUE;
+      return true;
     } else
-      return FALSE;
+      return false;
   }
 }
 
@@ -1906,7 +1906,7 @@ read_collection(turtle_state *ts)
 { resource *olds, *oldp, *collection = NULL;
 
   if ( !next(ts) || !skip_ws(ts) )
-    return FALSE;
+    return false;
 
   for(;;)
   { if ( ts->current_char == ')' )
@@ -1940,7 +1940,7 @@ read_collection(turtle_state *ts)
     } else
     { if ( !set_anon_subject(ts, &olds) ||
 	   !set_predicate(ts, RESOURCE(RDF_FIRST), &oldp) )
-	return FALSE;
+	return false;
       collection = ts->current_subject;
     }
 
@@ -1985,12 +1985,12 @@ read_blank_node_property_list(turtle_state *ts)
 
 static resource *
 read_blank_node_label(turtle_state *ts)
-{ if ( !next(ts) ) return FALSE;
+{ if ( !next(ts) ) return false;
   if ( ts->current_char != ':' )
   { syntax_error(ts, "Expected \":\" after \"_\"");
     return NULL;
   }
-  if ( !next(ts) ) return FALSE;
+  if ( !next(ts) ) return false;
   if ( wcis_pn_chars_u(ts->current_char) || is_digit(ts->current_char) )
   { string_buffer name;
     hash_cell *c;
@@ -2015,12 +2015,12 @@ read_blank_node_label(turtle_state *ts)
 	addBuf(&name, EOS);
 	break;
       } else
-	return FALSE;
+	return false;
     }
 
     if ( !ts->blank_node_map.entries )	/* lazy creation of bnode map */
     { if ( !init_hash_map(&ts->blank_node_map, INIT_BNODE_SIZE) )
-	return FALSE;
+	return false;
     }
 
     if ( (c=lookup_hash_map(&ts->blank_node_map, baseBuf(&name))) )
@@ -2065,7 +2065,7 @@ read_blank_node_label(turtle_state *ts)
 static resource *
 read_iri(turtle_state *ts, int flags)
 { if ( !skip_ws(ts) )
-    return FALSE;
+    return false;
 
   switch ( ts->current_char )
   { case '<':
@@ -2073,7 +2073,7 @@ read_iri(turtle_state *ts, int flags)
     }
     case ':':
     { if ( !next(ts) )
-	return FALSE;
+	return false;
 
       if ( pn_local_start(ts->current_char) || starts_plx(ts->current_char) )
       { string_buffer pn_local;
@@ -2088,7 +2088,7 @@ read_iri(turtle_state *ts, int flags)
       { return resolve_iri(ts, NULL, NULL);
       }
 
-      return FALSE;
+      return false;
     }
     default:
     { string_buffer pn_prefix;
@@ -2123,7 +2123,7 @@ read_iri(turtle_state *ts, int flags)
 	return r;
       }
 
-      return FALSE;
+      return false;
     }
   }
 }
@@ -2147,7 +2147,7 @@ read_verb(turtle_state *ts)
     break;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2155,14 +2155,14 @@ static int
 read_echar_or_uchar(turtle_state *ts, int *cp)
 { if ( next(ts) )
   { switch(ts->current_char)
-    { case 't':   *cp = '\t'; return TRUE;
-      case 'b':   *cp = '\b'; return TRUE;
-      case 'n':   *cp = '\n'; return TRUE;
-      case 'r':   *cp = '\r'; return TRUE;
-      case 'f':   *cp = '\f'; return TRUE;
-      case '\\':  *cp = '\\'; return TRUE;
-      case '"':   *cp = '\"'; return TRUE;
-      case '\'':  *cp = '\''; return TRUE;
+    { case 't':   *cp = '\t'; return true;
+      case 'b':   *cp = '\b'; return true;
+      case 'n':   *cp = '\n'; return true;
+      case 'r':   *cp = '\r'; return true;
+      case 'f':   *cp = '\f'; return true;
+      case '\\':  *cp = '\\'; return true;
+      case '"':   *cp = '\"'; return true;
+      case '\'':  *cp = '\''; return true;
       case 'u':   return read_hex(ts, 4, cp);
       case 'U':   return read_hex(ts, 8, cp);
       default:
@@ -2170,7 +2170,7 @@ read_echar_or_uchar(turtle_state *ts, int *cp)
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2193,7 +2193,7 @@ read_short_string(turtle_state *ts, int q, string_buffer *text)
 	  continue;
 	}
 	discardBuf(text);
-	return FALSE;
+	return false;
       }
       default:
 	if ( ts->current_char == q )
@@ -2206,7 +2206,7 @@ read_short_string(turtle_state *ts, int q, string_buffer *text)
   } while(next(ts));
 
   discardBuf(text);
-  return FALSE;
+  return false;
 }
 
 
@@ -2223,16 +2223,16 @@ read_long_string(turtle_state *ts, int q, string_buffer *text)
 	  continue;
 	}
 	discardBuf(text);
-	return FALSE;
+	return false;
       }
       case -1:
 	discardBuf(text);
 	return syntax_error(ts, "End-of-file in long string");
       default:
 	if ( ts->current_char == q )		/* one */
-	{ if ( !next(ts) ) return FALSE;
+	{ if ( !next(ts) ) return false;
 	  if ( ts->current_char == q )		/* two */
-	  { if ( !next(ts) ) return FALSE;
+	  { if ( !next(ts) ) return false;
 	    if ( ts->current_char == q )	/* three */
 	    { addBuf(text, EOS);
 	      return next(ts);
@@ -2252,34 +2252,34 @@ read_long_string(turtle_state *ts, int q, string_buffer *text)
   } while(next(ts));
 
   discardBuf(text);
-  return FALSE;
+  return false;
 }
 
 
 static int
 read_lang(turtle_state *ts, string_buffer *b)
 { int minus = 0;
-  int fminus = TRUE;
+  int fminus = true;
 
   initBuf(b);
 
   for(;;)
   { if ( is_lang_char(ts->current_char, minus) )
     { addBuf(b, ts->current_char);
-      fminus = FALSE;
-    } else if ( ts->current_char == '-' && fminus == FALSE )
+      fminus = false;
+    } else if ( ts->current_char == '-' && fminus == false )
     { addBuf(b, ts->current_char);
       minus++;
-      fminus = TRUE;
-    } else if ( fminus == FALSE )
+      fminus = true;
+    } else if ( fminus == false )
     { addBuf(b, EOS);
-      return TRUE;
+      return true;
     } else
     { return syntax_error(ts, "LANGTAG expected");
     }
 
     if ( !next(ts) )
-      return FALSE;
+      return false;
   }
 }
 
@@ -2293,7 +2293,7 @@ read_string(turtle_state *ts, string_buffer *text)
 { int q = ts->current_char;
 
   if ( !next(ts) )
-    return FALSE;
+    return false;
   initBuf(text);
   if ( ts->current_char == q )
   { if ( Speekcode(ts->input) == q )
@@ -2337,7 +2337,7 @@ read_exponent(turtle_state *ts, string_buffer *num)
 { int rc;
 
   addBuf(num, ts->current_char);		/* add [eE] */
-  if ( !next(ts) ) return FALSE;	/* skip [eE] */
+  if ( !next(ts) ) return false;	/* skip [eE] */
   if ( (ts->current_char == '-' || ts->current_char == '+') &&
        is_digit(Speekcode(ts->input)) )
   { addBuf(num, ts->current_char);
@@ -2346,13 +2346,13 @@ read_exponent(turtle_state *ts, string_buffer *num)
 
   if ( (rc=read_digits(ts, num)) > 0 )
   { addBuf(num, EOS);
-    return TRUE;
+    return true;
   }
 
   if ( rc == 0 )
     discardBuf(num);
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2367,27 +2367,27 @@ read_number(turtle_state *ts, string_buffer *num, number_type *numtype)
   { addBuf(num, ts->current_char);
     if ( !next(ts) )
     { discardBuf(num);
-      return FALSE;
+      return false;
     }
   }
 					/* +- */
   if ( (rc=read_digits(ts, num)) < 0 )
-    return FALSE;
+    return false;
 					/* +-[0-9]* */
   switch(ts->current_char)
   { case '.':
     { int c = Speekcode(ts->input);
       if ( !is_digit(c) && c != 'e' && c != 'E' )
       { if ( rc == 0 )			/* lone ., +., -. */
-	  return FALSE;
+	  return false;
 	goto done;
       }
 
       *numtype = NUM_DECIMAL;
       addBuf(num, '.');
-      if ( !next(ts) ) return FALSE;
+      if ( !next(ts) ) return false;
       if ( (rc=read_digits(ts, num)) < 0 )
-	return FALSE;
+	return false;
       switch(ts->current_char)
       { case 'e':
 	case 'E':
@@ -2397,7 +2397,7 @@ read_number(turtle_state *ts, string_buffer *num, number_type *numtype)
 	default:
 	done:
 	  addBuf(num, EOS);
-	  return TRUE;
+	  return true;
       }
     }
     case 'e':
@@ -2407,7 +2407,7 @@ read_number(turtle_state *ts, string_buffer *num, number_type *numtype)
     }
     default:
       addBuf(num, EOS);
-      return TRUE;
+      return true;
   }
 }
 
@@ -2415,7 +2415,7 @@ read_number(turtle_state *ts, string_buffer *num, number_type *numtype)
 static int
 read_object(turtle_state *ts)
 { if ( !skip_ws(ts) )
-    return FALSE;
+    return false;
 
   switch(ts->current_char)
   { case '<':
@@ -2426,13 +2426,13 @@ read_object(turtle_state *ts)
 	free_resource(ts, r);
 	return rc;
       }
-      return FALSE;
+      return false;
     }
     case '[':
     { resource *r;
 
       if ( !(next(ts) && skip_ws(ts)) )
-	return FALSE;
+	return false;
       if ( ts->current_char == ']' )
 	return next(ts) && got_anon_triple(ts);
       else if ( (r=read_blank_node_property_list(ts)) )
@@ -2440,7 +2440,7 @@ read_object(turtle_state *ts)
 	free_resource(ts, r);
 	return rc;
       }
-      return FALSE;
+      return false;
     }
     case '(':
     { resource *r;
@@ -2450,7 +2450,7 @@ read_object(turtle_state *ts)
 	free_resource(ts, r);
 	return rc;
       }
-      return FALSE;
+      return false;
     }
     case '_':
     { resource *r;
@@ -2461,7 +2461,7 @@ read_object(turtle_state *ts)
 	return rc;
       }
 
-      return FALSE;
+      return false;
     }
     case '.':				/* Decimal */
     { int c = Speekcode(ts->input);
@@ -2493,7 +2493,7 @@ read_object(turtle_state *ts)
 
 	if ( !skip_ws(ts) )
 	{ discardBuf(&text);
-	  return FALSE;
+	  return false;
 	}
 
 	if ( ts->current_char == '@' )
@@ -2513,7 +2513,7 @@ read_object(turtle_state *ts)
 	    { rc = got_typed_triple(ts, bufSize(&text)-1, baseBuf(&text), r);
 	      free_resource(ts, r);
 	    } else
-	    { rc = FALSE;
+	    { rc = false;
 	    }
 	  } else
 	  { rc = syntax_error(ts, "Invalid literal, expected ^");
@@ -2527,7 +2527,7 @@ read_object(turtle_state *ts)
 	return rc;
       }
 
-      return FALSE;
+      return false;
     }
     default:				/* Number, true, false or PrefixedName */
       if ( is_digit(ts->current_char) )
@@ -2545,7 +2545,7 @@ read_object(turtle_state *ts)
 	  }
 	}
 
-	return FALSE;
+	return false;
       }
   }
 }
@@ -2559,16 +2559,16 @@ read_object_list(turtle_state *ts)
     RECOVER(R_OBJLIST, rc = read_object(ts));
 
     if ( !skip_ws(ts) )
-      return FALSE;
+      return false;
 
     if ( ts->current_char == ',' )
     { if ( next(ts) )
 	continue;
       else
-	return FALSE;
+	return false;
     }
     if ( ts->current_char == ';' )
-      return TRUE;
+      return true;
 
     return rc;
   }
@@ -2581,21 +2581,21 @@ read_predicate_object_list(turtle_state *ts, const char *end)
   { if ( !read_verb(ts)	||
 	 !read_object_list(ts) ||
 	 !skip_ws(ts) )
-      return FALSE;
+      return false;
 
     if ( ts->current_char == ';' )
     { empty:
       if ( next(ts) && skip_ws(ts) )
       { if ( ts->current_char <= 256 && strchr(end, ts->current_char) )
-	  return TRUE;
+	  return true;
 	if ( ts->current_char == ';' )
 	  goto empty;
 	continue;
       } else
-	return FALSE;
+	return false;
     }
 
-    return TRUE;
+    return true;
   }
 }
 
@@ -2616,10 +2616,10 @@ read_directive_name(turtle_state *ts, string_buffer *b)
       { addBuf(b, ts->current_char);
       } else
       { addBuf(b, EOS);
-	return TRUE;
+	return true;
       }
     } else
-      return FALSE;
+      return false;
   }
 }
 
@@ -2632,7 +2632,7 @@ read_end_of_clause(turtle_state *ts)
        ( ts->current_char == -1 ||
 	 is_ws(ts->current_char)
        ) )
-    return TRUE;
+    return true;
 
   return syntax_error(ts, "End of statement expected");
 }
@@ -2689,7 +2689,7 @@ directive(turtle_state *ts)
   if ( read_directive_name(ts, &b) )
   { if ( !skip_ws(ts) )
     { discardBuf(&b);
-      return FALSE;
+      return false;
     }
 
     if ( wcscmp(baseBuf(&b), L"base") == 0 )
@@ -2705,12 +2705,12 @@ directive(turtle_state *ts)
       if ( r )
 	free_resource(ts, r);
       if ( rc )
-	return TRUE;
+	return true;
 
       return syntax_error(ts, "Invalid @base directive");
     } else if ( wcscmp(baseBuf(&b), L"prefix") == 0 )
     { discardBuf(&b);
-      return prefix_directive(ts, TRUE);
+      return prefix_directive(ts, true);
     } else
     { discardBuf(&b);
       return syntax_error(ts, "Unknown directive");
@@ -2733,14 +2733,14 @@ sparql_base_directive(turtle_state *ts)
     return rc;
   }
 
-  return FALSE;
+  return false;
 }
 
 
 static int
 sparql_prefix_directive(turtle_state *ts)
 { return ( skip_ws(ts) &&
-	   prefix_directive(ts, FALSE) );
+	   prefix_directive(ts, false) );
 }
 
 
@@ -2759,10 +2759,10 @@ final_predicate_object_list(turtle_state *ts)
     end = ".";
 
   if ( !read_predicate_object_list(ts, end) )
-    return FALSE;
+    return false;
 
   if ( ts->current_char == '}' && ts->format == D_TRIG && ts->current_graph )
-    return TRUE;
+    return true;
 
   return read_end_of_clause(ts);
 }
@@ -2775,15 +2775,15 @@ starts_graph(turtle_state *ts)
 	 !skip_ws(ts) )
       return -1;			/* input error */
     if ( ts->current_char == '{' )
-      return TRUE;
+      return true;
     syntax_error(ts, "TriG: Expected \"{\" after \"=\"");
     return -1;
   }
 
   if ( ts->current_char == '{' )
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 
@@ -2797,14 +2797,14 @@ graph_or_final_predicate_object_list(turtle_state *ts, resource *r,
 { int rc;
   int graph_keyword_seen = *must_be_graph;
 
-  *must_be_graph = FALSE;
+  *must_be_graph = false;
 
   if ( !skip_ws(ts) )
   { NO_GRAPH;
-    return FALSE;
+    return false;
   }
 
-  if ( (rc = starts_graph(ts)) == TRUE )
+  if ( (rc = starts_graph(ts)) == true )
   { switch ( ts->format )
     { case D_AUTO:
 	set_format(ts, D_TRIG);
@@ -2828,25 +2828,25 @@ graph_or_final_predicate_object_list(turtle_state *ts, resource *r,
 	return next(ts) && statement(ts);
       default:
 	assert(0);
-	return FALSE;
+	return false;
     }
-  } else if ( rc == FALSE )
+  } else if ( rc == false )
   { set_subject(ts, r, NULL);
 
     NO_GRAPH;
     return final_predicate_object_list(ts);
   } else
-    return FALSE;			/* error from starts_graph() */
+    return false;			/* error from starts_graph() */
 }
 
 
 static int
 statement(turtle_state *ts)
-{ int graph_keyword_seen = FALSE;
+{ int graph_keyword_seen = false;
 
 retry:
   if ( !skip_ws(ts) )
-    return FALSE;
+    return false;
 
   switch ( ts->current_char )
   { case '@':				/* directive */
@@ -2872,7 +2872,7 @@ retry:
 	case D_TRIG:
 	  if ( !ts->current_graph )
 	  { if ( !next(ts) )
-	      return FALSE;
+	      return false;
 	    set_graph(ts, ts->default_graph, NULL);
 	    goto retry;
 	  } else
@@ -2887,7 +2887,7 @@ retry:
 	  /*FALLTHROUGH*/
 	case D_TRIG_NO_GRAPH:
 	  if ( !next(ts) )
-	    return FALSE;
+	    return false;
 	  goto retry;
       }
     }
@@ -2896,21 +2896,21 @@ retry:
 
       if ( (r=read_iri_ref(ts)) )
 	return graph_or_final_predicate_object_list(ts, r, &graph_keyword_seen);
-      return FALSE;
+      return false;
     }
     case '[':
     { resource *r;
 
       NO_GRAPH;
       if ( !next(ts) || !skip_ws(ts) )
-	return FALSE;
+	return false;
       if ( ts->current_char == ']' )
       { if ( !set_anon_subject(ts, NULL) )
-	  return FALSE;
+	  return false;
 	return next(ts) && final_predicate_object_list(ts);
       } else if ( (r=read_blank_node_property_list(ts)) )
       { if ( !skip_ws(ts) )
-	  return FALSE;
+	  return false;
 	if ( ts->current_char == '.' )
 	  return read_end_of_clause(ts);
 	set_subject(ts, r, NULL);
@@ -2926,7 +2926,7 @@ retry:
       { set_subject(ts, r, NULL);
 	return final_predicate_object_list(ts);
       }
-      return FALSE;
+      return false;
     }
     case '_':
     { resource *r;
@@ -2934,11 +2934,11 @@ retry:
       if ( (r=read_blank_node_label(ts)) )
 	return graph_or_final_predicate_object_list(ts, r,
 						    &graph_keyword_seen);
-      return FALSE;
+      return false;
     }
     case ':':
     { if ( !next(ts) )
-	return FALSE;
+	return false;
 
       if ( pn_local_start(ts->current_char) || starts_plx(ts->current_char) )
       { string_buffer pn_local;
@@ -2959,11 +2959,11 @@ retry:
 	  return graph_or_final_predicate_object_list(ts, r, &graph_keyword_seen);
       }
 
-      return FALSE;
+      return false;
     }
     case -1:
     { NO_GRAPH;
-      return TRUE;				/* End of file */
+      return true;				/* End of file */
     }
     default:
     { string_buffer pn_prefix;
@@ -2991,8 +2991,8 @@ retry:
 	  { set_format(ts, D_TRIG);
 	  }
 	  if ( !next(ts) )
-	    return FALSE;
-	  graph_keyword_seen = TRUE;
+	    return false;
+	  graph_keyword_seen = true;
 
 	  goto retry;
 	}
@@ -3000,7 +3000,7 @@ retry:
 	if ( ts->current_char == ':' )
 	{ if ( !next(ts) )
 	  { discardBuf(&pn_prefix);
-	    return FALSE;
+	    return false;
 	  }
 
 	  if ( pn_local_start(ts->current_char) || starts_plx(ts->current_char) )
@@ -3034,7 +3034,7 @@ retry:
 	}
       }
 
-      return FALSE;
+      return false;
     }
   }
 }
@@ -3065,7 +3065,7 @@ release_parser(atom_t symbol)
   free_turtle_parser(ps->state);
   free(ps);
 
-  return TRUE;
+  return true;
 }
 
 static int
@@ -3084,7 +3084,7 @@ write_parser(IOSTREAM *s, atom_t symbol, int flags)
 
   Sfprintf(s, "<turtle_parser>(%p)", ps);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -3112,14 +3112,14 @@ get_turtle_parser(term_t t, turtle_state **ts)
     if ( ps->state )
     { *ts = ps->state;
 
-      return TRUE;
+      return true;
     }
 
     PL_permission_error("access", "destroyed_turtle_parser", t);
-    return FALSE;
+    return false;
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3160,7 +3160,7 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
 
       if ( !PL_scan_options(options, 0, "turtle_option", turtle_parser_options,
 			    &base_uri, &anon_prefix, &graph, &format, &on_error) )
-	return FALSE;
+	return false;
 
       if ( base_uri )
       { wchar_t *b;
@@ -3169,7 +3169,7 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
 	if ( !(PL_get_wchars(base_uri, NULL, &b, CVT_ATOM|CVT_EXCEPTION) &&
 	       (r=new_resource(ts, b)) &&
 	       set_base_uri(ts, r)) )
-	  return FALSE;
+	  return false;
 	free_resource(ts, r);
       }
       if ( anon_prefix )
@@ -3187,7 +3187,7 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
 	  if ( !(ts->bnode.prefix = wcsdup(prefix)) )
 	    return PL_resource_error("memory");
 	} else
-	  return FALSE;
+	  return false;
       }
       if ( graph )
       { atom_t g;
@@ -3196,13 +3196,13 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
 	if ( !(PL_get_atom_ex(graph, &g) &&
 	       (r=atom_resource(ts, g)) &&
 	       set_graph(ts, r, NULL)) )
-	  return FALSE;
+	  return false;
       }
       if ( format )
       { atom_t d;
 
 	if ( !PL_get_atom_ex(format, &d) )
-	  return FALSE;
+	  return false;
 	if ( d == ATOM_turtle )
 	  ts->format = D_TURTLE;
 	else if ( d == ATOM_trig )
@@ -3216,7 +3216,7 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
       { atom_t mode;
 
 	if ( !PL_get_atom_ex(on_error, &mode) )
-	  return FALSE;
+	  return false;
 	if ( mode == ATOM_error )
 	  ts->on_error = E_ERROR;
 	else if ( mode == ATOM_warning )
@@ -3232,13 +3232,13 @@ create_turtle_parser(term_t parser, term_t in, term_t options)
       }
 
       if ( unify_turtle_parser(parser, ts) )
-	return TRUE;
+	return true;
       free_turtle_parser(ts);
-      return FALSE;
+      return false;
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3249,7 +3249,7 @@ destroy_turtle_parser(term_t parser)
   if ( get_turtle_parser(parser, &ts) )
     return clear_turtle_parser(ts);
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3266,21 +3266,21 @@ turtle_parse(term_t parser, term_t triples, term_t options)
   if ( get_turtle_parser(parser, &ts) )
   { term_t tail  = PL_copy_term_ref(triples);
     term_t count = 0;
-    int	parse_document = TRUE;
+    int	parse_document = true;
     term_t parse = 0;
 
     if ( !PL_scan_options(options, 0, "turtle_option", turtle_parse_options,
 			  &parse, &count) )
-      return FALSE;
+      return false;
     if ( parse )
     { atom_t what;
 
       if ( !PL_get_atom_ex(parse, &what) )
-	return FALSE;
+	return false;
       if ( what == ATOM_statement )
-	parse_document = FALSE;
+	parse_document = false;
       else if ( what == ATOM_document )
-	parse_document = TRUE;
+	parse_document = true;
       else
 	return PL_domain_error("parse_option", parse);
     }
@@ -3294,24 +3294,24 @@ turtle_parse(term_t parser, term_t triples, term_t options)
     { do
       { statement(ts);
 	if ( PL_exception(0) )
-	  return FALSE;
+	  return false;
       } while( !Sfeof(ts->input) );
     } else
     { statement(ts);
       if ( PL_exception(0) )
-	return FALSE;
+	return false;
     }
 
     ts->head = 0;
     ts->tail = 0;
 
     if ( count && !PL_unify_int64(count, (int64_t)ts->count) )
-      return FALSE;
+      return false;
 
     return PL_unify_nil(tail);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3333,7 +3333,7 @@ turtle_graph(term_t parser, term_t graph)
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3354,12 +3354,12 @@ turtle_set_graph(term_t parser, term_t graph)
       { return set_atom_resource(ts->current_graph, g);
       } else
       { if ( (ts->current_graph = atom_resource(ts, g)) )
-	  return TRUE;
+	  return true;
       }
     }
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3381,14 +3381,14 @@ turtle_prefixes(term_t parser, term_t prefixmap)
 	     !PL_unify_term(head, PL_FUNCTOR, FUNCTOR_pair2,
 			      PL_NWCHARS, wcslen(c->name), c->name,
 			      PL_NWCHARS, wcslen(c->value.s), c->value.s) )
-	  return FALSE;
+	  return false;
       }
     }
 
     return PL_unify_nil(tail);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3401,7 +3401,7 @@ turtle_base(term_t parser, term_t base)
       return PL_unify_wchars(base, PL_ATOM, (size_t)-1, ts->base_uri);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3413,7 +3413,7 @@ turtle_error_count(term_t parser, term_t count)
   { return PL_unify_int64(count, ts->error_count);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3431,13 +3431,13 @@ turtle_format(term_t parser, term_t format)
       case D_TRIG_NO_GRAPH: a = ATOM_trig;   break;
       default:
 	assert(0);
-	return FALSE;
+	return false;
     }
 
     return PL_unify_atom(format, a);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3467,7 +3467,7 @@ is_pn_local(const char *s, size_t len)
     if ( pn_local_start(c) || is_local_escape(c) )
       s++;
     else if ( !(s=skip_plx(s, e)) )
-      return FALSE;
+      return false;
 
     while(s<e)
     { int c = s[0]&0xff;
@@ -3487,10 +3487,10 @@ is_pn_local(const char *s, size_t len)
 	  }
 	}
       }
-      return FALSE;
+      return false;
     }
   }
-  return TRUE;
+  return true;
 }
 
 
@@ -3512,7 +3512,7 @@ wis_pn_local(const pl_wchar_t *s, size_t len)
     if ( pn_local_start(c) || is_local_escape(c) )
       s++;
     else if ( !(s=wskip_plx(s, e)) )
-      return FALSE;
+      return false;
 
     while(s<e)
     { int c = s[0];
@@ -3532,10 +3532,10 @@ wis_pn_local(const pl_wchar_t *s, size_t len)
 	  }
 	}
       }
-      return FALSE;
+      return false;
     }
   }
-  return TRUE;
+  return true;
 }
 
 
@@ -3552,7 +3552,7 @@ turtle_pn_local(term_t name)
   else if ( PL_get_wchars(name, &len, &w, CVT_ATOM|CVT_EXCEPTION) )
     return wis_pn_local(w, len);
   else
-    return FALSE;
+    return false;
 }
 
 
@@ -3582,7 +3582,7 @@ iri_turtle_prefix(term_t iri, term_t prefix)
       return PL_unify_wchars(prefix, PL_ATOM, e-w, w);
   }
 
-  return FALSE;
+  return false;
 }
 
 
@@ -3678,9 +3678,9 @@ turtle_write_quoted_string(term_t Stream, term_t Value, term_t wlong)
   int write_long = -1;
 
   if ( !(vwlong=PL_is_variable(wlong)) && !PL_get_bool_ex(wlong, &write_long) )
-    return FALSE;
+    return false;
   if ( !PL_get_stream_handle(Stream, &out) )
-    return FALSE;
+    return false;
 
   if ( PL_get_nchars(Value, &len, &textA, CVT_ATOM|CVT_STRING) )
   { const char *e = &textA[len];
@@ -3689,17 +3689,17 @@ turtle_write_quoted_string(term_t Stream, term_t Value, term_t wlong)
     if ( write_long == -1 )
     { for(s=textA; s<e; s++)
       { if ( *s == '\r' || *s == '\n' )
-	{ write_long = TRUE;
+	{ write_long = true;
 	  break;
 	}
       }
       if ( write_long == -1 )
-	write_long = FALSE;
+	write_long = false;
     }
 
     if ( vwlong && !PL_unify_bool(wlong, write_long) )
     { PL_release_stream(out);
-      return FALSE;
+      return false;
     }
 
     if ( write_long )
@@ -3731,17 +3731,17 @@ turtle_write_quoted_string(term_t Stream, term_t Value, term_t wlong)
     if ( write_long == -1 )
     { for(w=textW; w<e; w++)
       { if ( *w == '\r' || *w == '\n' )
-	{ write_long = TRUE;
+	{ write_long = true;
 	  break;
 	}
       }
       if ( write_long == -1 )
-	write_long = FALSE;
+	write_long = false;
     }
 
     if ( vwlong && !PL_unify_bool(wlong, write_long) )
     { PL_release_stream(out);
-      return FALSE;
+      return false;
     }
 
     if ( write_long )
@@ -3768,7 +3768,7 @@ turtle_write_quoted_string(term_t Stream, term_t Value, term_t wlong)
   } else
   { error:
     PL_release_stream(out);
-    return FALSE;
+    return false;
   }
 }
 
@@ -3808,7 +3808,7 @@ turtle_write_uri(term_t Stream, term_t Value)
   IOSTREAM *out;
 
   if ( !PL_get_stream_handle(Stream, &out) )
-    return FALSE;
+    return false;
 
   if ( PL_get_nchars(Value, &len, &s, CVT_ATOM|CVT_STRING) )
   { const char *e = &s[len];
@@ -3833,7 +3833,7 @@ turtle_write_uri(term_t Stream, term_t Value)
   } else
   { error:
     PL_release_stream(out);
-    return FALSE;
+    return false;
   }
 }
 
@@ -3854,7 +3854,7 @@ turtle_write_pn_local(term_t Stream, term_t Value)
   IOSTREAM *out;
 
   if ( !PL_get_stream_handle(Stream, &out) )
-    return FALSE;
+    return false;
 
   if ( PL_get_nchars(Value, &len, &s, CVT_ATOM|CVT_STRING) )
   { if ( len > 0 )
@@ -3903,7 +3903,7 @@ turtle_write_pn_local(term_t Stream, term_t Value)
   } else
   { error:
     PL_release_stream(out);
-    return FALSE;
+    return false;
   }
 }
 

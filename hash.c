@@ -62,7 +62,7 @@ static int
 destroy_node(ptr_hash_node *node, void *closure)
 { PL_free(node);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -82,7 +82,7 @@ add_ptr_hash(ptr_hash_table *hash, void *value)
 
   for(node = hash->chains[key]; node; node = node->next)
   { if ( node->value == value )
-      return FALSE;			/* already in hash */
+      return false;			/* already in hash */
   }
 
   node = PL_malloc(sizeof(*node));
@@ -90,7 +90,7 @@ add_ptr_hash(ptr_hash_table *hash, void *value)
   node->next = hash->chains[key];
   hash->chains[key] = node;
 
-  return TRUE;
+  return true;
 }
 
 
@@ -108,9 +108,9 @@ for_ptr_hash(ptr_hash_table *hash,
     { next = node->next;
 
       if ( !func(node, closure) )
-	return FALSE;
+	return false;
     }
   }
 
-  return TRUE;
+  return true;
 }

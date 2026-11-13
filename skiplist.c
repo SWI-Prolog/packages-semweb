@@ -166,7 +166,7 @@ new_skipcell(skiplist *sl, void *payload)
 
     memcpy(p, payload, sl->payload_size);
     sc->height = h;
-    sc->erased = FALSE;
+    sc->erased = false;
     sc->magic = SKIPCELL_MAGIC;
     memset(sc->next, 0, sizeof(*sc->next)*h);
 
@@ -400,7 +400,7 @@ skiplist_check(skiplist *sl, int print)
       Sdprintf("%-4d: %-4d\n", h, count);
   }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -466,15 +466,15 @@ skiplist_insert(skiplist *sl, void *payload, int *is_new)
     }
     sl->count++;
 
-    DEBUG(1, skiplist_check(sl, FALSE));
+    DEBUG(1, skiplist_check(sl, false));
     if ( is_new )
-      *is_new = TRUE;
+      *is_new = true;
 
     return subPointer(new, sl->payload_size);
   }
 
   if ( is_new )
-    *is_new = FALSE;
+    *is_new = false;
 
   return rc;
 }
@@ -500,7 +500,7 @@ skiplist_delete(skiplist *sl, void *payload)
       assert(sc->magic == SKIPCELL_MAGIC);
 
       if ( diff == 0 )
-      { sc->erased = TRUE;
+      { sc->erased = true;
 
 	*scpp = (void**)*scp;
 	if ( h > 0 )
