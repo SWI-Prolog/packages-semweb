@@ -8259,6 +8259,10 @@ static bool
 do_broadcast(term_t term, long mask)
 { if ( callback_list )
   { broadcast_callback *cb;
+    term_t av;
+
+    if ( !(av = PL_new_term_refs(2)) )
+      return false;
 
     for(cb = callback_list; cb; cb = cb->next)
     { qid_t qid;
@@ -8270,13 +8274,14 @@ do_broadcast(term_t term, long mask)
       if ( !(qid = PL_open_query(NULL, PL_Q_CATCH_EXCEPTION, cb->pred, term)) )
 	return false;
       if ( !PL_next_solution(qid) && (ex = PL_exception(qid)) )
-      { term_t av;
+      { bool rc;
 
+	/* ex lives in the frame of the query: copy before cutting it */
+	rc = ( PL_put_atom(av+0, ATOM_error) &&
+	       PL_put_term(av+1, ex) );
 	PL_cut_query(qid);
 
-	if ( (av = PL_new_term_refs(2)) &&
-	     PL_put_atom(av+0, ATOM_error) &&
-	     PL_put_term(av+1, ex) )
+	if ( rc )
 	  PL_call_predicate(NULL, PL_Q_NORMAL,
 			    PL_predicate("print_message", 2, "user"),
 			    av);
@@ -8306,9 +8311,12 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
     term_t term;
     functor_t funct;
 
-    if ( !(fid = PL_open_foreign_frame()) ||
-	 !(term = PL_new_term_ref()) )
+    if ( !(fid = PL_open_foreign_frame()) )
       return false;
+    if ( !(term = PL_new_term_ref()) )
+    { rc = false;
+      goto out;
+    }
 
     switch(id)
     { case EV_ASSERT:
@@ -8327,7 +8335,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !unify_object(tmp+2, t) ||
 	     !unify_graph(tmp+3, t) ||
 	     !PL_cons_functor_v(term, funct, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_UPDATE:
@@ -8335,7 +8345,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	triple *new = a2;
 	term_t tmp, a;
 	functor_t action;
-	int rc;
+	bool ok;
 
 	if ( !(tmp = PL_new_term_refs(5)) ||
 	     !(a = PL_new_term_ref()) ||
@@ -8343,28 +8353,32 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_atom(tmp+1, t->predicate.r->name) ||
 	     !unify_object(tmp+2, t) ||
 	     !unify_graph(tmp+3, t) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 
 	if ( t->subject_id != new->subject_id )
 	{ action = FUNCTOR_subject1;
-	  rc = PL_put_atom(a, ID_ATOM(new->subject_id));
+	  ok = PL_put_atom(a, ID_ATOM(new->subject_id));
 	} else if ( t->predicate.r != new->predicate.r )
 	{ action = FUNCTOR_predicate1;
-	  rc = PL_put_atom(a, new->predicate.r->name);
+	  ok = PL_put_atom(a, new->predicate.r->name);
 	} else if ( !match_object(t, new, MATCH_QUAL) )
 	{ action = FUNCTOR_object1;
-	  rc = unify_object(a, new);
+	  ok = unify_object(a, new);
 	} else if ( !same_graph(t, new) )
 	{ action = FUNCTOR_graph1;
-	  rc = unify_graph(a, new);
+	  ok = unify_graph(a, new);
 	} else
-	{ return true;			/* no change */
+	{ goto out;			/* no change */
 	}
 
-        if ( !rc ||
+        if ( !ok ||
 	     !PL_cons_functor_v(tmp+4, action, a) ||
 	     !PL_cons_functor_v(term, FUNCTOR_update5, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_NEW_LITERAL:
@@ -8374,7 +8388,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !unify_literal(tmp, lit) ||
 	     !PL_cons_functor_v(term, FUNCTOR_new_literal1, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_OLD_LITERAL:
@@ -8384,7 +8400,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !unify_literal(tmp, lit) ||
 	     !PL_cons_functor_v(term, FUNCTOR_old_literal1, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_LOAD:
@@ -8396,7 +8414,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_term(tmp+0, be) ||		/* begin/end(graphs) */
 	     !PL_put_term(tmp+1, ctx) ||
 	     !PL_cons_functor_v(term, FUNCTOR_load2, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_TRANSACTION:
@@ -8408,7 +8428,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	     !PL_put_term(tmp+0, be) ||		/* begin/end */
 	     !PL_put_term(tmp+1, ctx) ||
 	     !PL_cons_functor_v(term, FUNCTOR_transaction2, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       case EV_RESET:
@@ -8422,7 +8444,9 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 	if ( !(tmp = PL_new_term_refs(1)) ||
 	     !(PL_put_atom(tmp, g->name)) ||
 	     !PL_cons_functor_v(term, FUNCTOR_create_graph1, tmp) )
-	  return false;
+	{ rc = false;
+	  goto out;
+	}
 	break;
       }
       default:
@@ -8431,6 +8455,7 @@ rdf_broadcast(broadcast_id id, void *a1, void *a2)
 
     rc = do_broadcast(term, id);
 
+  out:
     PL_discard_foreign_frame(fid);
   }
 

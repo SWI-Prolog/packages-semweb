@@ -74,7 +74,8 @@ test_rdf_db :-
                 rdf_prefix,
                 load_db_errors,
                 codepoints,
-                rdf_sandbox
+                rdf_sandbox,
+                rdf_monitor
               ]).
 
 test_input(Name, Path) :-
@@ -1384,3 +1385,29 @@ test(rdf) :-
     safe_goal(rdf(_,_,_)).
 
 :- end_tests(rdf_sandbox).
+
+:- begin_tests(rdf_monitor, [cleanup(rdf_reset_db)]).
+
+:- dynamic
+    monitor_error/1.
+:- multifile
+    user:message_hook/3.
+
+user:message_hook(Term, error, _) :-
+    Term = test_rdf_db_monitor_error(_),
+    assertz(monitor_error(Term)).
+
+raising_monitor(new_literal(_)) :-
+    throw(test_rdf_db_monitor_error(new_literal)).
+
+% An exception raised by a monitor is printed and does not corrupt the
+% term references of the broadcast.
+test(exception, Errors == [test_rdf_db_monitor_error(new_literal)]) :-
+    retractall(monitor_error(_)),
+    setup_call_cleanup(
+        rdf_monitor(raising_monitor, [new_literal]),
+        rdf_assert(s, p, literal("monitor_exception"), g),
+        rdf_monitor(raising_monitor, [-all])),
+    findall(E, retract(monitor_error(E)), Errors).
+
+:- end_tests(rdf_monitor).
