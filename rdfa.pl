@@ -389,7 +389,7 @@ mapping(Term, Options) :-
 %   Create a default prefix map. Which   prefixes are supposed to be
 %   in this map?
 
-default_prefixes(Markup, _{'':DefPrefix}) :-
+default_prefixes(Markup, #{'':DefPrefix}) :-
     default_prefix_mapping(Markup, DefPrefix).
 
 %!  rdfa_core_prefix(?Prefix, ?URI) is nondet.
@@ -456,7 +456,7 @@ rdfa_local_context(EvalContext, LocalContext) :-
 			      vocab:Vocab,
 			      eval_context:EvalContext
 			     },
-    _{ iri_mapping:IRIMappings,
+    #{ iri_mapping:IRIMappings,
        list_mapping:ListMapping,
        lang:Lang,
        term_mapping:TermMapping,
@@ -781,13 +781,13 @@ incomplete_ll_triple(Context, IRI) :-
     ;   LL = list([]),
 	add_list_mapping(IRI, LM, LL)
     ),
-    add_incomplete_triple(Context, _{list:LL, direction:none}).
+    add_incomplete_triple(Context, #{list:LL, direction:none}).
 
 incomplete_rel_triple(Context, IRI) :-
-    add_incomplete_triple(Context, _{predicate:IRI, direction:forward}).
+    add_incomplete_triple(Context, #{predicate:IRI, direction:forward}).
 
 incomplete_rev_triple(Context, IRI) :-
-    add_incomplete_triple(Context, _{predicate:IRI, direction:reverse}).
+    add_incomplete_triple(Context, #{predicate:IRI, direction:reverse}).
 
 
 %!  update_property_value(+DOM, +Context) is det.
@@ -935,7 +935,7 @@ descent_skip(Context, DOM) :-
     debug(rdfa(descent), 'skip: ~w: new_subject=~p',
 	  [E, Context.new_subject]),
     process_node(DOM, Context.eval_context.put(
-			  _{ lang:Context.lang,
+			  #{ lang:Context.lang,
 			     vocab:Context.vocab,
 			     iri_mapping:Context.iri_mapping
 			   })).
@@ -957,7 +957,7 @@ descent_no_skip(Context, DOM) :-
     debug(rdfa(descent), 'no skip: ~w: parent subject = ~p, object = ~p',
 	  [E, ParentSubject, ParentObject]),
     process_node(DOM, Context.eval_context.put(
-			  _{ parent_subject:ParentSubject,
+			  #{ parent_subject:ParentSubject,
 			     parent_object:ParentObject,
 			     iri_mapping:Context.iri_mapping,
 			     incomplete_triples:Context.incomplete_triples,
