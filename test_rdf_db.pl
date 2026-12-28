@@ -74,6 +74,7 @@ test_rdf_db :-
                 rdf_prefix,
                 load_db_errors,
                 codepoints,
+                turtle_prefixes,
                 rdf_sandbox,
                 rdf_monitor
               ]).
@@ -1357,6 +1358,47 @@ test(ntriples_uchar, error(syntax_error(_))) :-
         close(In)).
 
 :- end_tests(codepoints).
+
+:- begin_tests(turtle_prefixes, [cleanup(rdf_reset_db)]).
+
+turtle_prefixes(Text, Pairs) :-
+    setup_call_cleanup(
+        open_string(Text, In),
+        rdf_read_turtle(stream(In), _, [prefixes(Pairs), on_error(error)]),
+        close(In)).
+
+test(empty_prefix, URI == 'http://example.org/ns#') :-
+    turtle_prefixes("@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\c
+                     @prefix : <http://example.org/ns#> .\n\c
+                     :A rdfs:subClassOf :B .\n", Pairs),
+    msort(Pairs, Sorted),
+    Sorted = [''-URI, rdfs-'http://www.w3.org/2000/01/rdf-schema#'].
+test(empty_prefix_sparql, Pairs == [''-'http://example.org/ns#']) :-
+    turtle_prefixes("PREFIX : <http://example.org/ns#>\n:A :p :B .\n", Pairs).
+test(empty_prefix_redefined, Pairs == [''-'http://example.org/ns2#']) :-
+    turtle_prefixes("@prefix : <http://example.org/ns#> .\n\c
+                     @prefix : <http://example.org/ns2#> .\n\c
+                     :A :p :B .\n", Pairs).
+test(no_empty_prefix, Pairs == [ex-'http://example.org/ex#']) :-
+    turtle_prefixes("@prefix ex: <http://example.org/ex#> .\nex:A ex:p ex:B .\n",
+                    Pairs).
+% rdf_load/2 with register_namespaces(true) registers prefixes, but
+% not the empty prefix.
+test(rdf_load_register, cleanup(rdf_unregister_prefix(tprefix))) :-
+    setup_call_cleanup(
+        open_string("@prefix tprefix: <http://example.org/ex#> .\n\c
+                     @prefix : <http://example.org/ns#> .\n\c
+                     :A tprefix:p :B .\n", In),
+        rdf_load(stream(In), [ format(turtle),
+                               base_uri('http://example.org/'),
+                               register_namespaces(true),
+                               silent(true)
+                             ]),
+        close(In)),
+    rdf_current_prefix(tprefix, 'http://example.org/ex#'),
+    \+ rdf_current_prefix('', _).
+
+:- end_tests(turtle_prefixes).
 
 :- begin_tests(rdf_sandbox).
 
