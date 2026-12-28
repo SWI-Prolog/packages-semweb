@@ -142,7 +142,8 @@ one of the extensions =|.ttl|= or =|.n3|=.
 %
 %           * prefixes(-Pairs)
 %           Return encountered prefix declarations as a
-%           list of Alias-URI
+%           list of Alias-URI.  The empty prefix (=|@prefix :|=)
+%           is returned as =|''-URI|=.
 %
 %           * namespaces(-Pairs)
 %           Same as prefixes(Pairs).  Compatibility to rdf_load/2.

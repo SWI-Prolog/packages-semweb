@@ -3385,6 +3385,14 @@ turtle_prefixes(term_t parser, term_t prefixmap)
       }
     }
 
+    if ( ts->empty_prefix )			/* @prefix : <...> */
+    { if ( !PL_unify_list(tail, head, tail) ||
+	   !PL_unify_term(head, PL_FUNCTOR, FUNCTOR_pair2,
+			    PL_NWCHARS, (size_t)0, L"",
+			    PL_NWCHARS, wcslen(ts->empty_prefix), ts->empty_prefix) )
+	return false;
+    }
+
     return PL_unify_nil(tail);
   }
 
