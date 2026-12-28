@@ -302,6 +302,7 @@ register_file_prefixes([Decl|T]) :-
     register_file_prefixes(Decl),
     register_file_prefixes(T).
 register_file_prefixes([]=_) :- !.      % xmlns= (overall default)
+register_file_prefixes(''-_) :- !.      % Turtle @prefix : (empty prefix)
 register_file_prefixes(NS=URL) :-       % compatibility
     !,
     register_file_prefixes(NS-URL).
